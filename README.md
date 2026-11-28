@@ -284,16 +284,6 @@ python -m venv backend/.venv-jobradar
 
 Linux / macOS 将后两条命令中的 Python 路径改为 `backend/.venv-jobradar/bin/python`。后端默认查找该独立环境；使用其他路径时，在 `.env` 中设置 `JOBRADAR_PYTHON`。快照存放于 `backend/data/jobradar`，准备完成后重启后端。
 
-### 手机浏览器体验
-
-手机与电脑连接同一 Wi-Fi，在 `frontend` 目录执行 `npm run dev -- --host 0.0.0.0`，然后用手机打开 `http://电脑局域网IPv4:5173`。
-
-## 验证与迭代
-
-2026-11-28 本地验证：**143 项后端自动化测试通过，前端生产构建通过**；另使用合成内容完成真实模型的出题、评分、追问、报告、收藏与历史读取验证。桌面与移动布局也通过浏览器检查，演示截图可由仓库脚本重新生成。
-
-后续重点包括评分标准与人工标注集的校准、检索效果评测，以及任务执行与部署能力的持续完善。
-
 ## 开源许可与数据来源
 
 项目代码采用 [GPL-3.0](LICENSE) 许可。岗位查询使用 [job_radar](https://github.com/lijiaqi-AI-Product-Manager/job_radar)，招聘内容与外部学习资料保留原始来源，使用时遵循对应数据源的许可与要求。
