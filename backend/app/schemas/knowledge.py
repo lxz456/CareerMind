@@ -1,7 +1,8 @@
 # CareerMind AI Knowledge Schemas
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 from typing import Optional, List, Union, Literal
 from datetime import datetime
+from app.core.interview_types import QUESTION_CATEGORIES
 
 
 # ---- 面试题 ----
@@ -12,8 +13,9 @@ class QuestionItem(BaseModel):
     difficulty: Optional[str] = None
     topic: Optional[str] = None
     expected_points: List[str] = Field(default_factory=list)
-    score: Optional[float] = None       # Rerank 相关性；降级时为融合分，范围 0-1
+    score: Optional[float] = None       # Raw reranker score; not a calibrated probability. None for keyword/fallback.
     created_at: Optional[datetime] = None
+    is_favorited: bool = False
 
 
 # ---- 学习资源 ----
@@ -37,6 +39,12 @@ class KnowledgeSearchRequest(BaseModel):
 
     model_config = {"extra": "forbid"}
 
+    @model_validator(mode="after")
+    def validate_interview_category(self):
+        if self.type == "interview" and self.category is not None and self.category not in QUESTION_CATEGORIES:
+            raise ValueError("面试题分类仅支持行为题和技术题")
+        return self
+
     @field_validator("query")
     @classmethod
     def validate_query(cls, value: str) -> str:
@@ -49,3 +57,19 @@ class KnowledgeSearchRequest(BaseModel):
 class KnowledgeSearchResponse(BaseModel):
     type: str
     results: List[Union[QuestionItem, ResourceItem]] = Field(default_factory=list)
+
+
+class FavoriteStateResponse(BaseModel):
+    question_id: str
+    knowledge_id: str
+    is_favorited: bool
+
+
+class FavoriteQuestionListResponse(BaseModel):
+    questions: List[QuestionItem] = Field(default_factory=list)
+    total: int = 0
+
+
+class FavoriteQuestionDetail(QuestionItem):
+    reference_answer: Optional[str] = None
+    answer_source: Optional[Literal['interview', 'generated']] = None

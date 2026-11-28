@@ -36,7 +36,10 @@ async def skill_gap_analysis_node(state: CareerPlanningState) -> dict:
                     f"[{title} @ {company}] {text}" if title or company else text
                 )
 
-    job_title = f"{state.get('target_position', '')}（综合 {len(job_results)} 个真实岗位）"
+    recruit_label = {"intern": "实习", "campus": "校招", "social": "社招"}.get(
+        state.get("recruit_type"), "实习"
+    )
+    job_title = f"{state.get('target_position', '')}（{recruit_label}，综合 {len(job_results)} 个真实岗位）"
 
     if not job_requirements:
         return {

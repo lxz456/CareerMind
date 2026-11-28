@@ -12,6 +12,9 @@ from fastapi import HTTPException
 
 from app.repositories import WorkflowRepo, ResumeRepo
 from app.agents.graph import get_checkpoint_state, run_career_planning_pipeline
+from app.agents.supervisor import supervisor_summary_node
+from app.core.job_diversity import select_company_jobs
+from app.core.skill_coverage import normalize_skill_gap
 from app.database import async_session
 from app.memory.checkpoint import delete_checkpoint
 from app.services.knowledge_ingestion_service import KnowledgeIngestionService
@@ -35,14 +38,14 @@ logger = logging.getLogger(__name__)
 def _workflow_error_code(error: Exception | str) -> str:
     """Map technical failures to a small, stable set of frontend-safe codes."""
     message = str(error).casefold()
+    if "no matching jobs" in message:
+        return "JOB_SEARCH_NO_RESULTS"
+    if "job_radar" in message or "job search" in message:
+        return "JOB_SEARCH_FAILED"
     if isinstance(error, (asyncio.TimeoutError, TimeoutError)) or "timed out" in message or "timeout" in message:
         return "LLM_TIMEOUT"
     if "checkpoint" in message:
         return "CHECKPOINT_MISSING"
-    if "no matching jobs" in message:
-        return "JSEARCH_NO_RESULTS"
-    if "jsearch" in message or "job search" in message:
-        return "JSEARCH_FAILED"
     if "职位要求" in message or "job requirements" in message:
         return "JOB_REQUIREMENTS_MISSING"
     if "json" in message or "decode" in message:
@@ -57,8 +60,8 @@ def _workflow_error_message(error_code: str, current_step: str | None) -> str:
     messages = {
         "LLM_TIMEOUT": "模型处理超时，请稍后继续或重新尝试",
         "CHECKPOINT_MISSING": "无法恢复任务：未找到断点或原始简历",
-        "JSEARCH_NO_RESULTS": "没有找到匹配的真实岗位，请调整目标职位或筛选条件",
-        "JSEARCH_FAILED": "岗位搜索服务暂时不可用，请稍后重试",
+        "JOB_SEARCH_NO_RESULTS": "当前岗位数据未找到匹配结果，请调整目标职位或求职类型",
+        "JOB_SEARCH_FAILED": "岗位搜索暂时不可用，请稍后重试",
         "JOB_REQUIREMENTS_MISSING": "岗位信息中缺少可用于技能分析的职位要求",
         "LLM_INVALID_OUTPUT": "模型返回格式异常，请重新尝试",
         "EXTERNAL_SERVICE_CONNECTION_ERROR": "外部服务连接失败，请稍后重试",
@@ -166,7 +169,7 @@ class WorkflowService:
             completed_steps=[],
             input_data={
                 "target_position": data.target_position,
-                "target_location": data.target_location,
+                "recruit_type": data.recruit_type,
                 "resume_id": data.resume_id,
                 # Direct-text requests need their original input if the process
                 # stops before LangGraph writes its first checkpoint.
@@ -187,7 +190,7 @@ class WorkflowService:
                 user_id=user_id,
                 resume_text=resume_text,
                 target_position=data.target_position,
-                target_location=data.target_location or "",
+                recruit_type=data.recruit_type,
                 resume_id=data.resume_id or "",
                 thread_id=thread_id,
                 run_id=run.id,
@@ -216,7 +219,7 @@ class WorkflowService:
         resume_id: str,
         thread_id: str,
         run_id: str,
-        target_location: str = "",
+        recruit_type: str = "intern",
         resume_from_checkpoint: bool = False,
     ) -> None:
         """在独立数据库 session 中执行或恢复路径 A。
@@ -239,7 +242,7 @@ class WorkflowService:
                     user_id=user_id,
                     resume_text=resume_text,
                     target_position=target_position,
-                    target_location=target_location,
+                    recruit_type=recruit_type,
                     thread_id=thread_id,
                     resume_from_checkpoint=resume_from_checkpoint,
                     on_step=WorkflowService._make_progress_writer(run_id),
@@ -414,7 +417,7 @@ class WorkflowService:
                 user_id=run.user_id,
                 resume_text=resume_text,
                 target_position=input_data.get("target_position") or "",
-                target_location=input_data.get("target_location") or "",
+                recruit_type=input_data.get("recruit_type") or "intern",
                 resume_id=resume_id,
                 thread_id=thread_id,
                 run_id=run.id,
@@ -529,14 +532,26 @@ class WorkflowService:
                 detail=f"Workflow not yet completed (status: {run.status})",
             )
 
+        resume = run.resume_result or {}
+        job_result = ({**run.job_result, 'jobs': select_company_jobs(run.job_result.get('jobs') or [])}
+                      if run.job_result is not None else None)
+        skill_gap = (normalize_skill_gap(run.skill_gap_result, resume.get('skills'), resume.get('skill_levels'))
+                     if run.skill_gap_result is not None else None)
+        summary = await supervisor_summary_node({
+            'resume_data': resume, 'job_results': (job_result or {}).get('jobs', []),
+            'skill_gap_data': skill_gap, 'career_plan_data': run.career_plan_result,
+            'target_position': (run.input_data or {}).get('target_position'),
+        })
         return CareerPlanningResultResponse(
             run_id=run.id,
             status=run.status,
+            target_position=(run.input_data or {}).get("target_position"),
+            recruit_type=(run.input_data or {}).get("recruit_type"),
             resume_result=run.resume_result,
-            job_result=run.job_result,
-            skill_gap_result=run.skill_gap_result,
+            job_result=job_result,
+            skill_gap_result=skill_gap,
             career_plan_result=run.career_plan_result,
-            summary=run.summary,
+            summary=summary['final_summary'],
             completed_steps=run.completed_steps or [],
         )
 
@@ -558,6 +573,7 @@ class WorkflowService:
                 status=run.status,
                 progress=run.progress or 0.0,
                 target_position=(run.input_data or {}).get("target_position"),
+                recruit_type=(run.input_data or {}).get("recruit_type"),
                 summary=run.summary,
                 error_code=run.error_code,
                 created_at=run.created_at,

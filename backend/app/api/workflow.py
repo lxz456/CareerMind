@@ -35,7 +35,8 @@ async def start_career_planning(
 
     简历分析与目标岗位搜索并行 → 技能差距分析 → 生成学习规划。
 
-    target_position 必填；简历可传 resume_id（已上传解析）或 resume_text（纯文本）。
+    target_position 必填；recruit_type 选择 intern / campus / social，默认实习。
+    岗位查询范围为国内，不限城市；简历可传 resume_id 或 resume_text。
     返回 run_id，用于轮询状态和获取结果。
     """
     return await WorkflowService.start_career_planning(db, user_id, data)

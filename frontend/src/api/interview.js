@@ -1,6 +1,10 @@
 import request from './index'
 
 export const startInterview = (data) => request.post('/interview/start', data)
+export const setQuestionFavorite = (sessionId, questionId, favorite) => {
+  const url = `/interview/${sessionId}/questions/${questionId}/favorite`
+  return favorite ? request.put(url) : request.delete(url)
+}
 export async function streamAnswer(sessionId, answer, onEvent) {
   const token = localStorage.getItem('careermind_token')
   const response = await fetch(`${request.defaults.baseURL}/interview/${sessionId}/answer`, {

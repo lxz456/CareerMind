@@ -4,6 +4,7 @@
 # 供向量库（vector_store.py）做文本向量化。
 import logging
 import time
+from functools import lru_cache
 
 from openai import OpenAI
 
@@ -12,6 +13,7 @@ from app.config import get_settings
 settings = get_settings()
 logger = logging.getLogger(__name__)
 
+@lru_cache(maxsize=1)
 def _get_embedding_client() -> OpenAI:
     """Get the DashScope OpenAI-compatible embedding client."""
     return OpenAI(
@@ -67,7 +69,24 @@ def embed_texts(texts: list[str]) -> list[list[float]]:
     return vectors
 
 
+@lru_cache(maxsize=256)
+def _cached_query_embedding(text: str, model: str, base_url: str) -> tuple[float, ...]:
+    # Queries have a small, independent timeout; bulk ingestion retains its retries.
+    client = _get_embedding_client().with_options(
+        timeout=settings.EMBEDDING_QUERY_TIMEOUT_SECONDS, max_retries=0,
+    )
+    response = client.embeddings.create(model=model, input=[text])
+    if len(response.data) != 1 or response.data[0].index != 0:
+        raise RuntimeError('Embedding query response is incomplete')
+    return tuple(response.data[0].embedding)
+
+
 def embed_query(text: str) -> list[float]:
-    """Embed a single query string."""
-    result = embed_texts([text])
-    return result[0] if result else []
+    """Reuse query vectors, keyed by text, model and provider; never cache results or ownership."""
+    started = time.perf_counter()
+    hits_before = _cached_query_embedding.cache_info().hits
+    vector = _cached_query_embedding(text.strip(), _get_embedding_model(), settings.DASHSCOPE_BASE_URL)
+    logger.info('Embedding query completed cache_hit=%s duration_ms=%d',
+                _cached_query_embedding.cache_info().hits > hits_before,
+                round((time.perf_counter() - started) * 1000))
+    return list(vector)

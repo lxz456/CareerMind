@@ -2,7 +2,7 @@
 import logging
 
 from app.agents.state import CareerPlanningState
-from app.tools.jsearch import search_jobs
+from app.tools.jobs import search_jobs
 
 logger = logging.getLogger(__name__)
 
@@ -21,7 +21,7 @@ async def job_search_node(state: CareerPlanningState) -> dict:
             target_position=target_position,
             # Resume analysis runs in parallel. Skill matching belongs to skill_gap.
             user_skills=[],
-            location=state.get("target_location"),
+            recruit_type=state.get("recruit_type") or "intern",
             top_k=5,
         )
 

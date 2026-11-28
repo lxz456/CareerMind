@@ -3,9 +3,10 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.conversation import Conversation, Message
+from app.core.interview_types import INTERVIEW_TYPES
 
 # 模拟面试类型（用于过滤"面试历史"）
-_INTERVIEW_AGENT_TYPES = ["hr", "technical", "system_design", "mixed"]
+_INTERVIEW_AGENT_TYPES = INTERVIEW_TYPES
 
 
 class ConversationRepo:

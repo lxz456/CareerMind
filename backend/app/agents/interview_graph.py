@@ -22,6 +22,14 @@ from app.config import get_settings
 from app.llm.interview_eval import evaluate_answer
 from app.memory.checkpoint import get_checkpointer
 from app.tools.interview import generate_questions
+from app.core.interview_scoring import interview_score
+from app.llm.question_focus import ensure_single_question
+from app.core.interview_followup import check_follow_up
+from app.core.interview_policy import (
+    DIFFICULTY_DOWN_THRESHOLD,
+    DIFFICULTY_UP_THRESHOLD,
+    is_follow_up_score,
+)
 
 
 DIFFICULTY_LEVELS = ("easy", "medium", "hard")
@@ -31,16 +39,17 @@ _CJK_PATTERN = re.compile(r"[\u3400-\u4dbf\u4e00-\u9fff]")
 def adjust_difficulty(current: str, score: float) -> str:
     """根据一道基础题轮次的得分，计算下一题难度。
 
-    `score >= 8` 提高一级，`score < 4` 降低一级，其余保持不变。
+    `score >= 7` 提高一级，`score < 3` 降低一级，其余保持不变。
+    保留轮次平均分的小数用于比较，不把 6.5 四舍五入成 7 后升档。
     难度始终限制在 `easy -> medium -> hard` 范围内；传入非法难度时按 `medium` 处理。
     """
     try:
         level = DIFFICULTY_LEVELS.index(current)
     except ValueError:
         level = DIFFICULTY_LEVELS.index("medium")
-    if score >= 8:
+    if score >= DIFFICULTY_UP_THRESHOLD:
         level += 1
-    elif score < 4:
+    elif score < DIFFICULTY_DOWN_THRESHOLD:
         level -= 1
     return DIFFICULTY_LEVELS[max(0, min(level, len(DIFFICULTY_LEVELS) - 1))]
 
@@ -73,6 +82,7 @@ async def initialize_session_node(state: InterviewState) -> dict:
         question_count=1,
         question_mode=state["question_mode"],
         question_index=0,
+        user_id=state.get('user_id'),
     )
     if not questions:
         raise ValueError("未能生成面试题")
@@ -157,19 +167,38 @@ async def evaluate_answer_node(state: InterviewState) -> dict:
     answer = state["pending_answer"] or ""
     writer = get_stream_writer()
     writer({"type": "evaluating", "message": "正在评估你的回答"})
+    allow_follow_up = not state['is_follow_up'] and state['follow_up_count'] < state['max_follow_ups_per_question']
     evaluation = await evaluate_answer(
         question=question["question"],
         answer=answer,
         interview_type=state["interview_type"],
         question_category=question.get("category", "general"),
-        allow_follow_up=(
-            not state["is_follow_up"]
-            and state["follow_up_count"] < state["max_follow_ups_per_question"]
-        ),
+        allow_follow_up=allow_follow_up,
+        target_position=state.get('target_position', ''),
+        difficulty=question.get('difficulty', state['difficulty']),
     )
-    suggested_follow_up = str(evaluation.pop("follow_up_question", "")).strip()
+    raw_follow_up = evaluation.pop('follow_up_question', '')
+    suggested_follow_up = raw_follow_up.strip() if isinstance(raw_follow_up, str) else ''
+    basis = evaluation.pop('follow_up_context', None)
+    evaluation['score'] = interview_score(evaluation.get('score', 1))
+    rejection = 'not_eligible'
     if not _CJK_PATTERN.search(suggested_follow_up):
         suggested_follow_up = ""
+    if allow_follow_up and is_follow_up_score(evaluation['score']):
+        rejection = check_follow_up(question['question'], answer, suggested_follow_up, basis,
+                                    evaluation['score'], target_position=state.get('target_position', ''))
+        if not rejection:
+            try:
+                context = {'base_question': question['question'], 'candidate_answer': answer,
+                           'target_position': state.get('target_position', ''), **basis}
+                focused = await ensure_single_question({**question, 'question': suggested_follow_up}, context=context)
+                suggested_follow_up = focused['question']
+                rejection = check_follow_up(question['question'], answer, suggested_follow_up, basis,
+                                            evaluation['score'], target_position=state.get('target_position', ''))
+            except Exception:
+                rejection = 'focus_rewrite_failed'
+    if rejection:
+        suggested_follow_up = ''
     feedback = {
         **evaluation,
         "question_id": question["question_id"],
@@ -179,6 +208,11 @@ async def evaluate_answer_node(state: InterviewState) -> dict:
         "is_follow_up": state["is_follow_up"],
         "parent_question_id": question.get("parent_question_id"),
         "difficulty": question.get("difficulty", state["difficulty"]),
+        "category": question.get('category'),
+        "topic": question.get('topic', ''),
+        "expected_points": question.get('expected_points') or [],
+        'follow_up_review': {'accepted': not bool(rejection), 'reason': rejection or 'accepted',
+                             'basis': basis if isinstance(basis, dict) else {}},
     }
     writer({
         "type": "evaluation_completed",
@@ -195,28 +229,23 @@ async def evaluate_answer_node(state: InterviewState) -> dict:
 async def decide_follow_up_node(state: InterviewState) -> dict:
     """根据最新评分决定追问、下一题或结束面试。
 
-    硬规则由代码控制：得分 `>= 7` 直接进入下一题/结束，每道基础题最多追问一次。
-    得分低于 7 时使用 `evaluate` 节点同一次 LLM 调用生成的候选追问；候选为空或
-    未通过中文校验时跳过追问，不再发起第二次模型请求。
+    硬规则由代码控制：仅 3–6 分可追问，1–2 分和 7–10 分直接下一题/结束。
+    每道基础题最多追问一次；使用 `evaluate` 同一次 LLM 调用生成并校验的候选；
+    候选为空或未通过上下文、单题校验时跳过，不再单独调用模型生成追问。
     """
     last_feedback = state["feedbacks"][-1]
     last_base_question = state["current_index"] >= state["total_questions"] - 1
-    score = float(last_feedback.get("score", 0))
+    score = interview_score(last_feedback.get("score", 1))
 
-    # 硬限制：每道基础题最多追问一次，7 分及以上不追问。
-    can_follow_up = state["follow_up_count"] < state["max_follow_ups_per_question"]
-    if score >= 7 or not can_follow_up:
+    # 追问回答本身也不能再触发追问，兼容旧 checkpoint 的计数状态。
+    can_follow_up = not state["is_follow_up"] and state["follow_up_count"] < state["max_follow_ups_per_question"]
+    if not is_follow_up_score(score) or not can_follow_up:
         action = "finish" if last_base_question else "next_question"
-        return {"next_action": action}
-
-    follow_up_style = "基础澄清追问" if score < 4 else "缺失细节追问"
-    get_stream_writer()({
-        "type": "generating_follow_up",
-        "message": f"正在准备{follow_up_style}",
-    })
+        return {"next_action": action, "suggested_follow_up": None}
 
     follow_up_question = (state.get("suggested_follow_up") or "").strip()
     if follow_up_question:
+        get_stream_writer()({"type": "generating_follow_up", "message": "正在准备针对性追问"})
         return {
             "next_action": "follow_up",
             "suggested_follow_up": follow_up_question,
@@ -256,17 +285,20 @@ async def follow_up_node(state: InterviewState) -> dict:
 async def next_question_node(state: InterviewState) -> dict:
     """完成当前轮次后，调整难度并生成下一道基础题。
 
-    先对基础回答及其可选追问评分求平均，再通过 `adjust_difficulty()` 得到新难度。
+    固定练习沿用初始难度；自适应挑战先对本题与可选追问求均分，再调整难度。
     生成下一题时传入已问题目用于去重，并替换旧版 checkpoint 可能预生成的未问题池。
     返回后由 `prepare_question` 把新题设为 `current_question`。
     """
     next_index = state["current_index"] + 1
     turn_score = _current_turn_score(state)
-    next_difficulty = adjust_difficulty(state["difficulty"], turn_score)
+    fixed = state.get("difficulty_mode", "adaptive") == "fixed"
+    next_difficulty = (state.get("initial_difficulty", state["difficulty"]) if fixed
+                       else adjust_difficulty(state["difficulty"], turn_score))
     labels = {"easy": "简单", "medium": "中等", "hard": "困难"}
     get_stream_writer()({
-        "type": "adapting_difficulty",
-        "message": f"根据本题表现，下一题难度为{labels[next_difficulty]}",
+        "type": "difficulty_fixed" if fixed else "adapting_difficulty",
+        "message": (f"固定练习：下一题保持{labels[next_difficulty]}难度" if fixed
+                    else f"根据本题表现，下一题难度为{labels[next_difficulty]}"),
         "score": round(turn_score, 1),
         "difficulty": next_difficulty,
     })
@@ -274,6 +306,13 @@ async def next_question_node(state: InterviewState) -> dict:
     previous_questions = [
         item.get("question", "") for item in state["questions"][:next_index]
     ]
+    # 基础题 1–2 分时优先换考点；只传题目上下文，不传候选人的原始回答。
+    base_feedback = next((item for item in state.get("feedbacks", [])
+                          if item.get("question_number") == next_index and not item.get("is_follow_up")), None)
+    avoid_focus = None
+    if base_feedback and interview_score(base_feedback.get("score", 1)) <= 2:
+        base = state["questions"][state["current_index"]]
+        avoid_focus = {"question": base.get("question", ""), "topic": base.get("topic", "")}
     generated = await generate_questions(
         interview_type=state["interview_type"],
         target_position=state["target_position"],
@@ -281,7 +320,9 @@ async def next_question_node(state: InterviewState) -> dict:
         question_count=1,
         question_mode=state["question_mode"],
         question_index=next_index,
+        user_id=state.get('user_id'),
         exclude_questions=previous_questions,
+        avoid_focus=avoid_focus,
     )
     if not generated:
         raise ValueError("未能生成下一道面试题")
@@ -306,8 +347,8 @@ async def build_report_node(state: InterviewState) -> dict:
     """
     get_stream_writer()({"type": "building_report", "message": "正在生成面试报告"})
     feedbacks = state.get("feedbacks") or []
-    scores = [float(item.get("score", 0)) for item in feedbacks]
-    total_score = round(sum(scores) / len(scores), 1) if scores else 0.0
+    scores = [interview_score(item.get("score", 1)) for item in feedbacks]
+    total_score = interview_score(sum(scores) / len(scores)) if scores else 1
     strengths = Counter(
         item for feedback in feedbacks for item in feedback.get("strengths", [])
     )
@@ -435,7 +476,9 @@ async def start_interview_graph(
     target_position: str,
     question_mode: str = "review",
     difficulty: str = "medium",
+    difficulty_mode: str = "adaptive",
     total_questions: int = 5,
+    user_id: str = "",
 ) -> dict:
     """创建路径 B 的初始状态，并运行到第一道题的中断点。
 
@@ -448,7 +491,9 @@ async def start_interview_graph(
         target_position=target_position,
         question_mode=question_mode,
         difficulty=difficulty,
+        difficulty_mode=difficulty_mode,
         total_questions=total_questions,
+        user_id=user_id,
     )
     await get_interview_graph().ainvoke(initial_state, interview_config(session_id))
     state = await get_interview_state(session_id)

@@ -44,6 +44,7 @@ class VectorKnowledgeRepo:
         metadatas = [
             {
                 "question": card.get("question") or "",
+                "knowledge_id": cls.question_id(card),
                 "category": card.get("category") or "general",
                 "difficulty": card.get("difficulty") or "medium",
                 "topic": card.get("topic") or "",
@@ -95,9 +96,14 @@ class VectorKnowledgeRepo:
         top_k: int = 5,
         category: str | None = None,
         difficulty: str | None = None,
+        question_ids: list[str] | None = None,
     ) -> list[dict]:
         """按语义查询面试题，并可按分类和难度过滤。"""
         filters = []
+        if question_ids is not None:
+            if not question_ids:
+                return []
+            filters.append({'knowledge_id': {'$in': question_ids}})
         if category:
             filters.append({"category": category})
         if difficulty:

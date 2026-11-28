@@ -2,6 +2,7 @@
 .env
 .env.*
 !.env.example
+!.env.docker.example
 
 # Python
 __pycache__/
@@ -30,6 +31,7 @@ backend/data/
 *.db
 *.db-wal
 *.db-shm
+*.sqlite3
 
 # IDE and OS files
 .idea/
@@ -44,3 +46,20 @@ Thumbs.db
 ~$*
 
 /backend/DEVELOPMENT.md
+
+# Exported cloud delivery bundle (large image/model archives)
+/output/cloud-deploy/
+/output/careermind-model-update/
+/backend/.venv-jobradar/
+
+# WeChat developer-local configuration (routing only, no secrets)
+wechat-miniprogram/project.private.config.json
+
+# Local evidence, personal application documents and delivery archives
+/tmp/
+/output/
+
+# Mini-program migration is paused; publish the web application first
+/wechat-miniprogram/
+/deploy/cloudbase/
+/deploy/cloud/

@@ -4,16 +4,17 @@
 #   interview_questions  面试题库
 #   learning_resources   学习资源库
 #
-# 岗位数据走实时 JSearch，不存入向量库。
+# 岗位数据通过 job_radar MCP 查询本地快照，不存入向量库。
 # 每个集合存：documents（文本）、metadatas（结构化字段）、embeddings（向量）。
 # 检索时用语义向量匹配，返回 Top-K 相似条目。
 from typing import Optional
-import chromadb
-from chromadb.config import Settings
+import logging
+import time
 
 from app.config import get_settings
 
 settings = get_settings()
+logger = logging.getLogger(__name__)
 
 COLLECTION_QUESTIONS = "interview_questions"
 COLLECTION_RESOURCES = "learning_resources"
@@ -29,6 +30,9 @@ class VectorStore:
     """ChromaDB 封装：语义检索的知识库。"""
 
     def __init__(self):
+        # Interview-only containers do not install vector/model dependencies.
+        import chromadb
+        from chromadb.config import Settings
         self._client = chromadb.PersistentClient(
             path=settings.CHROMA_PERSIST_DIR,
             settings=Settings(anonymized_telemetry=False),
@@ -97,12 +101,18 @@ class VectorStore:
         """
         from app.llm.embedding import embed_query
         col = self._get(collection)
+        started = time.perf_counter()
         q_vec = embed_query(query)
+        embedding_ms = round((time.perf_counter() - started) * 1000)
+        vector_started = time.perf_counter()
         result = col.query(
             query_embeddings=[q_vec],
             n_results=top_k,
             where=where,
         )
+        logger.info('Vector recall completed collection=%s embedding_ms=%d vector_ms=%d hits=%d',
+                    collection, embedding_ms, round((time.perf_counter()-vector_started)*1000),
+                    len(result.get('ids', [[]])[0]))
 
         items = []
         ids = result.get("ids", [[]])[0]

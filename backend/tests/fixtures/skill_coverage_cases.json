@@ -1,0 +1,22 @@
+[
+  {
+    "name": "legacy_82_and_missing_skills",
+    "input": {"match_percentage":82,"current_skills":[{"skill":"需求分析","level":4},{"skill":"PRD","level":4}],"required_skills":[{"skill":"需求分析","level":4},{"skill":"PRD","level":4},{"skill":"SQL","level":3},{"skill":"Python","level":3},{"skill":"用户调研","level":3}],"gaps":[{"skill":"需求分析","current_level":0,"required_level":4},{"skill":"SQL","current_level":0,"required_level":3}]},
+    "expected": {"percentage":40,"summary":{"covered":2,"partial":0,"unconfirmed":3,"total":5}}
+  },
+  {
+    "name":"partial_progress_is_not_full_match",
+    "input":{"match_percentage":99,"current_skills":[{"skill":"Python","level":3},{"skill":"SQL","level":2}],"required_skills":[{"skill":"Python","level":4},{"skill":"SQL","level":4}]},
+    "expected":{"percentage":63,"summary":{"covered":0,"partial":2,"unconfirmed":0,"total":2}}
+  },
+  {
+    "name":"overqualification_cannot_compensate_for_missing_skill",
+    "input":{"current_skills":[{"skill":"Python","level":5},{"skill":"SQL","level":0,"assessment_status":"assessed"}],"required_skills":[{"skill":"Python","level":1},{"skill":"SQL","level":5}]},
+    "expected":{"percentage":50,"summary":{"covered":1,"partial":1,"unconfirmed":0,"total":2}}
+  },
+  {
+    "name":"missing_requirement_is_not_invented",
+    "input":{"match_percentage":82,"current_skills":[{"skill":"SQL","level":3}],"required_skills":[{"skill":"SQL"}]},
+    "expected":{"percentage":null,"summary":{"covered":0,"partial":0,"unconfirmed":1,"total":1}}
+  }
+]

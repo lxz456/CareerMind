@@ -7,7 +7,7 @@ uvicorn[standard]>=0.34.0
 python-multipart>=0.0.19        # FastAPI 上传文件（resume upload）
 
 # Database
-sqlalchemy>=2.0.35
+sqlalchemy[asyncio]>=2.0.35      # AsyncSession requires greenlet, including SQLAlchemy 2.1+
 aiosqlite>=0.20.0               # SQLite 异步 driver（DATABASE_URL=sqlite+aiosqlite）
 
 # Auth (JWT)
@@ -39,5 +39,5 @@ openai>=1.58.0                 # 千问/OpenAI 兼容客户端（embedding + cha
 pydantic>=2.10.0
 pydantic-settings>=2.7.0
 python-dotenv>=1.0.0
-httpx>=0.28.0                  # RAG 采集调用 JSearch/Tavily
-jieba>=0.42.1                  # 中文 BM25 查询分词
+httpx>=0.28.0                  # Tavily 资料检索与外部 HTTP 请求
+jieba>=0.42.1                  # 中文 BM25 索引与查询统一分词

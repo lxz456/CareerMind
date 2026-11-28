@@ -1,0 +1,59 @@
+/* Shared small-screen behavior for form controls and result components. */
+@media (max-width: 767px) {
+  .page-heading {
+    margin-bottom: 24px;
+    align-items: flex-start;
+  }
+  .page-heading p {
+    font-size: 13px;
+    line-height: 1.8;
+  }
+  .page-heading .eyebrow {
+    font-size: 9px;
+    margin-bottom: 8px;
+  }
+  .el-card__header {
+    padding: 18px;
+  }
+  .el-card__body {
+    padding: 18px;
+  }
+  .el-button--small {
+    min-height: 38px;
+  }
+  .el-input__inner,
+  .el-textarea__inner,
+  .el-select__input {
+    font-size: 16px;
+  }
+  .el-dialog {
+    margin-top: 6vh;
+    --el-dialog-padding-primary: 20px;
+  }
+  .el-dialog__body {
+    max-height: 70dvh;
+    overflow-y: auto;
+  }
+  .el-dialog__headerbtn {
+    width: 48px;
+    height: 48px;
+  }
+  .el-collapse-item {
+    padding-inline: 18px;
+  }
+  .el-collapse-item__header {
+    font-size: 14px;
+  }
+  .el-radio-button__inner {
+    padding-inline: 12px;
+  }
+  .el-message-box {
+    width: calc(100vw - 32px);
+  }
+  .el-table {
+    max-width: 100%;
+  }
+  .el-timeline-item__wrapper {
+    padding-left: 22px;
+  }
+}

@@ -3,10 +3,11 @@
 Two independent paths, each with its own state:
 
   Path A — 规划提升: (resume_analysis || job_search) → skill_gap → career_plan → summary
-  Path B — 模拟面试: hr / technical / system_design / mixed
+  Path B — 模拟面试: hr / technical / mixed
 """
 import operator
 from typing import TypedDict, Annotated, Optional
+from app.core.interview_types import INTERVIEW_TYPES, InterviewType
 
 
 # ============================================================
@@ -22,7 +23,7 @@ class CareerPlanningState(TypedDict):
 
     # Parallel branch B: Job search
     target_position: Optional[str]
-    target_location: Optional[str]
+    recruit_type: str           # intern | campus | social
     job_results: Optional[list]
 
     # After join: Skill gap
@@ -47,14 +48,14 @@ class CareerPlanningState(TypedDict):
 def create_career_planning_state(
     resume_text: str = "",
     target_position: str = "",
-    target_location: str = "",
+    recruit_type: str = "intern",
 ) -> CareerPlanningState:
     """Initial state for the career planning pipeline."""
     return CareerPlanningState(
         resume_text=resume_text or None,
         resume_data=None,
         target_position=target_position or None,
-        target_location=target_location or None,
+        recruit_type=recruit_type,
         job_results=None,
         skill_gap_data=None,
         career_plan_data=None,
@@ -76,9 +77,12 @@ class InterviewState(TypedDict):
 
     # Session
     session_id: str
-    interview_type: str       # hr | technical | system_design | mixed
+    user_id: str
+    interview_type: InterviewType  # hr | technical | mixed
     target_position: str
     difficulty: str
+    difficulty_mode: str     # fixed | adaptive
+    initial_difficulty: str
     question_mode: str       # review | advanced
 
     # Questions
@@ -110,19 +114,30 @@ def create_interview_state(
     target_position: str,
     question_mode: str = "review",
     difficulty: str = "medium",
+    difficulty_mode: str = "adaptive",
     total_questions: int = 5,
+    user_id: str = "",
 ) -> InterviewState:
     """创建路径 B 的完整初始状态。
 
     所有列表、可选字段和流程控制字段都在这里集中初始化，
     避免 API/Service 入口在启动 LangGraph 时遗漏 `InterviewState` 字段。
     """
+    if interview_type not in INTERVIEW_TYPES:
+        raise ValueError("仅支持 HR、技术和混合面试")
+    if difficulty_mode not in ("fixed", "adaptive"):
+        raise ValueError("仅支持固定练习和自适应挑战")
+    if difficulty not in ("easy", "medium", "hard"):
+        raise ValueError("难度仅支持简单、中等和困难")
     return InterviewState(
         session_id=session_id,
+        user_id=user_id,
         interview_type=interview_type,
         target_position=target_position,
         question_mode=question_mode,
         difficulty=difficulty,
+        difficulty_mode=difficulty_mode,
+        initial_difficulty=difficulty,
         total_questions=total_questions,
         questions=[],
         current_index=0,

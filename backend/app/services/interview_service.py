@@ -26,7 +26,7 @@ from app.schemas.interview import (
     InterviewSessionResponse,
     InterviewStartRequest,
 )
-from app.services.knowledge_ingestion_service import KnowledgeIngestionService
+from app.services.question_favorite_service import QuestionFavoriteService
 
 
 # 每个 session_id 对应一把进程内锁，避免用户双击提交或多个请求同时恢复同一中断点。
@@ -72,6 +72,9 @@ def _feedback_response(feedback: dict | None) -> InterviewFeedback | None:
         question=feedback.get("question", ""),
         answer=feedback.get("answer", ""),
         difficulty=feedback.get("difficulty"),
+        category=feedback.get('category'),
+        topic=feedback.get('topic') or '',
+        expected_points=feedback.get('expected_points') or [],
         score=feedback.get("score", 0),
         strengths=feedback.get("strengths", []),
         improvements=feedback.get("improvements", []),
@@ -98,6 +101,16 @@ def _result_response(state: dict) -> InterviewResult:
     )
 
 
+def _difficulty_config(state: dict) -> dict:
+    """Read new session settings, with defaults for older checkpoints/archives."""
+    first_question = next(iter(state.get("questions") or []), {})
+    return {
+        "difficulty_mode": state.get("difficulty_mode", "adaptive"),
+        "initial_difficulty": state.get("initial_difficulty") or first_question.get("difficulty")
+                              or state.get("difficulty", "medium"),
+    }
+
+
 def _session_response(state: dict, last_feedback: dict | None = None) -> InterviewSessionResponse:
     """把 checkpoint 状态转换为一次完整的面试会话响应。
 
@@ -108,6 +121,7 @@ def _session_response(state: dict, last_feedback: dict | None = None) -> Intervi
     return InterviewSessionResponse(
         session_id=state["session_id"],
         interview_type=state["interview_type"],
+        **_difficulty_config(state),
         status="completed" if completed else "in_progress",
         current_question=None if completed else _question_response(state),
         current_question_index=state.get("current_index", 0),
@@ -177,6 +191,7 @@ def _response_from_archive(conversation) -> InterviewSessionResponse | None:
     return InterviewSessionResponse(
         session_id=conversation.thread_id,
         interview_type=conversation.agent_type or "mixed",
+        **_difficulty_config(metadata.get("interview_config") or {}),
         status="completed",
         current_question_index=len([
             item for item in feedbacks if not item.is_follow_up
@@ -220,6 +235,8 @@ async def _persist_answer_result(
             content=f"Score: {latest.get('score', 0)}/10 - {latest.get('comments', '')}",
             metadata_=latest,
         )
+        from app.services.question_answer_service import QuestionAnswerService
+        await QuestionAnswerService.capture_interview_answer(db, conversation.user_id, latest)
     if state.get("status") == "completed":
         conversation.metadata_ = {
             **(conversation.metadata_ or {}),
@@ -245,13 +262,17 @@ class InterviewService:
         """
         session_id = str(uuid.uuid4())
         # 先创建长期历史的会话主记录，后续每轮回答和评分都关联到该 Conversation。
-        await ConversationRepo.create(
+        conversation = await ConversationRepo.create(
             db,
             user_id=user_id,
             title=f"{data.interview_type.upper()} Interview - {data.job_title or 'General'}",
             agent_type=data.interview_type,
             thread_id=session_id,
         )
+        conversation.metadata_ = {"interview_config": {
+            "difficulty_mode": data.difficulty_mode,
+            "initial_difficulty": data.difficulty,
+        }}
         try:
             # Graph 内部完成状态初始化、第一题生成，并停在 wait_for_answer 中断点。
             state = await start_interview_graph(
@@ -260,7 +281,9 @@ class InterviewService:
                 target_position=data.job_title,
                 question_mode=data.question_mode,
                 difficulty=data.difficulty,
+                difficulty_mode=data.difficulty_mode,
                 total_questions=data.question_count,
+                user_id=user_id,
             )
         except Exception as exc:
             logger.exception(
@@ -272,19 +295,16 @@ class InterviewService:
         if not state or not state.get("current_question"):
             await delete_checkpoint(session_id)
             raise HTTPException(status_code=502, detail="未能生成面试题")
-        # 把本轮新增的基础题同步到 SQL 与 Chroma；追问依赖具体回答，不进入公共题库。
-        await KnowledgeIngestionService.ingest_questions(
-            db, state.get("questions") or []
-        )
         logger.info(
             "Interview started session_id=%s type=%s total_questions=%d",
             session_id, data.interview_type, data.question_count,
         )
-        return _session_response(state)
+        return await QuestionFavoriteService.annotate(db, user_id, _session_response(state))
 
     @staticmethod
     async def stream_answer(
         db: AsyncSession, user_id: str, session_id: str, answer: str,
+        question_id: str | None = None,
     ) -> AsyncIterator[dict]:
         """提交一个回答，恢复路径 B，并返回供 SSE 消费的异步事件流。
 
@@ -306,6 +326,8 @@ class InterviewService:
                 raise HTTPException(status_code=400, detail="Interview already completed")
             if before.get("status") != "waiting_answer":
                 raise HTTPException(status_code=409, detail="Interview is not waiting for an answer")
+            if question_id is not None and (before.get("current_question") or {}).get("question_id") != question_id:
+                raise HTTPException(status_code=409, detail="本题已提交或题目已更新，请恢复最新会话后继续")
         except Exception:
             lock.release()
             raise
@@ -322,10 +344,6 @@ class InterviewService:
                 state = await get_interview_state(session_id)
                 if not state:
                     raise RuntimeError("Interview state unavailable")
-                previous_question_count = len(before.get("questions") or [])
-                await KnowledgeIngestionService.ingest_questions(
-                    db, (state.get("questions") or [])[previous_question_count:]
-                )
                 latest = await _persist_answer_result(
                     db, conversation, before, state, answer, feedback_count
                 )
@@ -335,10 +353,14 @@ class InterviewService:
                     before.get("current_index", 0),
                     state.get("status"),
                 )
+                response = await QuestionFavoriteService.annotate(db, user_id, _session_response(state, latest))
+                # A mobile client can disconnect as soon as it receives the final
+                # event. Commit history before announcing that this round is saved.
+                await db.commit()
                 yield {
                     "type": "session_completed" if state.get("status") == "completed" else "session_updated",
                     "message": "面试完成" if state.get("status") == "completed" else "可以继续作答",
-                    "session": _session_response(state, latest).model_dump(mode="json"),
+                    "session": response.model_dump(mode="json"),
                 }
             except Exception as exc:
                 # SSE 已开始后不能再改变 HTTP 状态码，因此把运行异常编码为 error 事件。
@@ -364,11 +386,12 @@ class InterviewService:
             raise HTTPException(status_code=404, detail="Interview session not found")
         archived = _response_from_archive(conversation)
         if archived:
-            return archived
+            return await QuestionFavoriteService.annotate(db, user_id, archived)
         state = await get_interview_state(session_id)
         if not state:
             raise HTTPException(status_code=404, detail="Interview checkpoint not found")
-        return _session_response(state)
+        latest = (state.get('feedbacks') or [None])[-1]
+        return await QuestionFavoriteService.annotate(db, user_id, _session_response(state, latest))
 
     @staticmethod
     async def list_sessions(db: AsyncSession, user_id: str) -> dict:
@@ -383,8 +406,11 @@ class InterviewService:
             archived = _response_from_archive(conv)
             if archived:
                 session_status = archived.status
+                config = {"difficulty_mode": archived.difficulty_mode,
+                          "initial_difficulty": archived.initial_difficulty}
             else:
                 state = await get_interview_state(conv.thread_id)
+                config = _difficulty_config(state or (conv.metadata_ or {}).get("interview_config") or {})
                 session_status = (
                     "completed" if state and state.get("status") == "completed"
                     else "in_progress" if state
@@ -394,6 +420,7 @@ class InterviewService:
                 "session_id": conv.thread_id,
                 "title": conv.title,
                 "type": conv.agent_type,
+                **config,
                 "status": session_status,
                 "created_at": conv.created_at.isoformat() if conv.created_at else None,
             })

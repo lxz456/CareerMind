@@ -36,14 +36,14 @@ def get_llm(
     )
 
 
-async def _invoke(llm: BaseChatModel, messages: list, operation: str):
+async def _invoke(llm: BaseChatModel, messages: list, operation: str, **kwargs):
     """Invoke a model with one total deadline and consistent diagnostic logs."""
     model_name = getattr(llm, "model_name", None) or getattr(llm, "model", "unknown")
     started = time.perf_counter()
     logger.info("LLM call started operation=%s model=%s", operation, model_name)
     try:
         response = await asyncio.wait_for(
-            llm.ainvoke(messages),
+            llm.ainvoke(messages, **kwargs),
             timeout=settings.LLM_OPERATION_TIMEOUT_SECONDS,
         )
     except asyncio.TimeoutError:
@@ -86,8 +86,13 @@ async def llm_json_call(
 ) -> dict:
     """Call the LLM and parse its response as a JSON object."""
     llm = get_llm(model=model, temperature=temperature)
-    messages = [SystemMessage(content=system_prompt), HumanMessage(content=user_prompt)]
-    response = await _invoke(llm, messages, operation)
+    messages = [SystemMessage(content=system_prompt + '\n请仅输出一个有效 JSON 对象。'), HumanMessage(content=user_prompt)]
+    # API-level JSON grammar enforcement, in addition to the business prompt.
+    # Some Qwen thinking models cannot use JSON mode. Keep that configuration
+    # compatible; operators can also disable this for unsupported providers.
+    options = ({'response_format': {'type': 'json_object'}}
+               if settings.LLM_JSON_MODE and not settings.LLM_ENABLE_THINKING else {})
+    response = await _invoke(llm, messages, operation, **options)
     content = response.content.strip()
 
     if content.startswith("```json"):
@@ -99,7 +104,10 @@ async def llm_json_call(
     content = content.strip()
 
     try:
-        return json.loads(content)
+        value = json.loads(content)
+        if not isinstance(value, dict):
+            raise ValueError('Expected a JSON object from the model')
+        return value
     except json.JSONDecodeError:
         logger.exception("LLM JSON parsing failed operation=%s", operation)
         raise

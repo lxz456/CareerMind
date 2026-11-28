@@ -1,5 +1,6 @@
 """路径 A 的确定性汇总节点，不调用 LLM，也不负责自主调度其他节点。"""
 from app.agents.state import CareerPlanningState
+from urllib.parse import urlsplit
 
 
 async def supervisor_summary_node(state: CareerPlanningState) -> dict:
@@ -23,22 +24,31 @@ async def supervisor_summary_node(state: CareerPlanningState) -> dict:
 
     # ---- Part 2: Job Matches ----
     if jobs:
-        summary_parts.append(f"\n## 岗位搜索结果 (Top {min(3, len(jobs))})")
-        for job in jobs[:3]:
-            score_pct = round(job.get("score", 0) * 100)
+        summary_parts.append(f"\n## 岗位搜索结果（{len(jobs)} 个）")
+        for job in jobs:
+            score_text = f"{round(job.get('score', 0) * 100)}%" if job.get('score_evaluated') is not False else '待评估'
+            recruit_label = {"intern": "实习", "campus": "校招", "social": "社招"}.get(
+                job.get("recruit_type"), "未提供"
+            )
             summary_parts.append(
                 f"- **{job.get('title', 'N/A')}** @ {job.get('company', 'N/A')} "
-                f"(相关度: {score_pct}%)\n  推荐理由: {job.get('reason', '')}"
+                f"(相关度: {score_text})\n  求职类型: {recruit_label}"
             )
+            source_url = str(job.get("source_url") or "").strip()
+            parsed = urlsplit(source_url)
+            if parsed.scheme in {"http", "https"} and parsed.netloc:
+                summary_parts.append(f"  原始链接: {source_url}")
+            summary_parts.append(f"  推荐理由: {job.get('reason', '')}")
 
     # ---- Part 3: Skill Gaps ----
     if gaps:
-        pct = gaps.get("match_percentage", 0)
-        summary_parts.append(f"\n## 技能差距分析\n- 整体匹配度: {pct:.0f}%")
+        pct = gaps.get("match_percentage")
+        coverage = f'{pct:.0f}%' if pct is not None else '待确认'
+        summary_parts.append(f"\n## 技能差距分析\n- 岗位技能覆盖度: {coverage}")
         for g in gaps.get("gaps", [])[:5]:
             summary_parts.append(
-                f"- **{g.get('skill')}**: 当前 {g.get('current_level', 0)} → "
-                f"要求 {g.get('required_level', 0)} (优先级: {g.get('priority', '中')})"
+                f"- **{g.get('skill')}**: 当前 {g.get('current_level') if g.get('current_level') is not None else '待确认'} → "
+                f"要求 {g.get('required_level') if g.get('required_level') is not None else '待确认'} (优先级: {g.get('priority', '中')})"
             )
         if gaps.get("recommendation"):
             summary_parts.append(f"- 建议: {gaps['recommendation']}")

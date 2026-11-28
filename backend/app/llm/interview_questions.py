@@ -3,6 +3,8 @@ import json
 import re
 
 from app.llm.llm_client import llm_json_call
+from app.core.interview_types import INTERVIEW_TYPES, MIXED_INTERVIEW_TYPES, TYPE_TO_CATEGORY
+from app.llm.question_focus import ensure_single_question
 
 
 _CJK_PATTERN = re.compile(r"[\u3400-\u4dbf\u4e00-\u9fff]")
@@ -68,6 +70,8 @@ HR_INTERVIEW_PROMPT = """你是顶级科技公司的资深 HR 面试官。
 为候选人生成 {question_count} 道 HR 面试题，目标岗位：{target_position}。
 题目难度必须为：{difficulty}。{difficulty_guidance}
 不得与以下已经问过的题目重复：{excluded_questions}
+每道题只能有一个明确提问、一个核心考点。禁止把介绍、原理、优缺点、应用和解决方案串成同一道复合题。
+只输出一句提问；不要在问号之后再写“请说明”。不要同时要求描述经历和解释处理方法。
 
 只返回一个有效的 JSON 对象：
 {{
@@ -92,6 +96,8 @@ TECHNICAL_INTERVIEW_PROMPT = """你是顶级科技公司的资深技术面试官
 用户已知技能：{skills}
 题目难度必须为：{difficulty}。{difficulty_guidance}
 不得与以下已经问过的题目重复：{excluded_questions}
+每道题只能有一个明确提问、一个核心考点。禁止使用“并说明”“此外”“同时回答”等附加第二问。
+只输出一句提问；例如只问“HashMap如何处理哈希冲突？”，不要附加底层结构、扩容或线程安全等其他考点。禁止“核心参数及工作流程”等双考点并列。
 
 只返回一个有效的 JSON 对象：
 {{
@@ -108,29 +114,6 @@ TECHNICAL_INTERVIEW_PROMPT = """你是顶级科技公司的资深技术面试官
 
 所有 question、topic 和 expected_points 必须使用简体中文；Java、Python、HTTP、RAG 等技术专有名词可以保留英文。"""
 
-# ---- System Design Interview ----
-SYSTEM_DESIGN_PROMPT = """你是主持系统设计面试的首席工程师。
-你的关注点：架构设计、可扩展性、权衡取舍、分布式系统。
-
-为目标岗位生成 {question_count} 道系统设计题：{target_position}。
-题目难度必须为：{difficulty}。{difficulty_guidance}
-不得与以下已经问过的题目重复：{excluded_questions}
-
-只返回一个有效的 JSON 对象：
-{{
-    "questions": [
-        {{
-            "question": "请设计一个支持百万用户的实时聊天系统。",
-            "category": "system_design",
-            "topic": "实时系统",
-            "difficulty": "{difficulty}",
-            "expected_points": ["需求分析", "核心架构", "扩展性与权衡"]
-        }}
-    ]
-}}
-
-所有 question、topic 和 expected_points 必须使用简体中文；组件名、协议名和技术专有名词可以保留英文。"""
-
 async def generate_questions_by_llm(
     interview_type: str,
     target_position: str,
@@ -138,16 +121,41 @@ async def generate_questions_by_llm(
     question_count: int,
     difficulty: str = "medium",
     exclude_questions: list[str] | None = None,
+    avoid_focus: dict | None = None,
 ) -> list[dict]:
     """使用当前配置的大模型直接生成结构化面试题。
 
     函数先根据 `difficulty` 生成难度说明，再按 `interview_type`
-    选择 HR、技术或系统设计提示词。批量生成 `mixed` 类型时，
-    会把题目数量分配给三种题型并合并结果。
+    选择 HR 或技术提示词。批量生成 `mixed` 类型时，
+    会把题目数量分配给 HR 和技术两类，并交替合并结果。
     `exclude_questions` 会写入提示词，用于尽量避免生成已经问过的题。
 
     返回原始题目列表，不在此处入库，也不分配 `question_id`。
     """
+    if interview_type not in INTERVIEW_TYPES:
+        raise ValueError("仅支持 HR、技术和混合面试")
+    if question_count < 1:
+        raise ValueError("题目数量必须大于零")
+    if interview_type == "mixed":
+        counts = {"hr": (question_count + 1) // 2, "technical": question_count // 2}
+        groups = {}
+        excluded = list(exclude_questions or [])
+        for mode in MIXED_INTERVIEW_TYPES:
+            if not counts[mode]:
+                groups[mode] = iter(())
+                continue
+            items = await generate_questions_by_llm(
+                mode, target_position, skills, counts[mode], difficulty, excluded, avoid_focus,
+            )
+            groups[mode] = iter(items)
+            excluded.extend(item.get("question", "") for item in items)
+        questions = []
+        for index in range(question_count):
+            item = next(groups[MIXED_INTERVIEW_TYPES[index % 2]], None)
+            if item is not None:
+                questions.append(item)
+        return questions
+
     skills_str = ", ".join(skills) if skills else "Not specified"
     excluded = "；".join(exclude_questions or []) or "无"
     guidance = {
@@ -168,64 +176,22 @@ async def generate_questions_by_llm(
             difficulty=difficulty, difficulty_guidance=guidance,
             excluded_questions=excluded,
         )
-    elif interview_type == "system_design":
-        prompt = SYSTEM_DESIGN_PROMPT.format(
-            question_count=question_count, target_position=target_position,
-            difficulty=difficulty, difficulty_guidance=guidance,
-            excluded_questions=excluded,
-        )
-    elif interview_type == "mixed":
-        hr_count = question_count // 3
-        tech_count = question_count // 3
-        sd_count = question_count - hr_count - tech_count
-        questions = []
-        if hr_count:
-            hr_prompt = HR_INTERVIEW_PROMPT.format(
-                question_count=hr_count, target_position=target_position,
-                difficulty=difficulty, difficulty_guidance=guidance,
-                excluded_questions=excluded,
-            )
-            hr_result = await llm_json_call(
-                system_prompt=hr_prompt,
-                user_prompt="生成 HR 面试题。",
-                operation="interview_question_hr",
-            )
-            questions.extend(hr_result.get("questions", []))
-        if tech_count:
-            tech_prompt = TECHNICAL_INTERVIEW_PROMPT.format(
-                question_count=tech_count, target_position=target_position, skills=skills_str,
-                difficulty=difficulty, difficulty_guidance=guidance,
-                excluded_questions=excluded,
-            )
-            tech_result = await llm_json_call(
-                system_prompt=tech_prompt,
-                user_prompt="生成技术面试题。",
-                operation="interview_question_technical",
-            )
-            questions.extend(tech_result.get("questions", []))
-        if sd_count:
-            sd_prompt = SYSTEM_DESIGN_PROMPT.format(
-                question_count=sd_count, target_position=target_position,
-                difficulty=difficulty, difficulty_guidance=guidance,
-                excluded_questions=excluded,
-            )
-            sd_result = await llm_json_call(
-                system_prompt=sd_prompt,
-                user_prompt="生成系统设计题。",
-                operation="interview_question_system_design",
-            )
-            questions.extend(sd_result.get("questions", []))
-        _force_difficulty(questions, difficulty)
-        return await _ensure_chinese_questions(questions)
-
+    if avoid_focus:
+        prompt += ('\n上一道基础题得分为 1–2 分，下一题优先切换到目标岗位内的另一个核心考点。'
+                   '不要把原题换个说法、降难度改写或继续追问原考点；仍须遵守本次指定难度和面试类别。'
+                   '\n以下为上一题的数据，仅用于避免重复考点：'
+                   + json.dumps({key: avoid_focus.get(key, '') for key in ('question', 'topic')}, ensure_ascii=False))
     result = await llm_json_call(
         system_prompt=prompt,
         user_prompt=f"生成 {question_count} 道 {interview_type} 面试题。",
         operation="interview_question_generation",
     )
     questions = result.get("questions", [])
+    for question in questions:
+        question["category"] = TYPE_TO_CATEGORY[interview_type]
     _force_difficulty(questions, difficulty)
-    return await _ensure_chinese_questions(questions)
+    questions = await _ensure_chinese_questions(questions)
+    return [await ensure_single_question(question) for question in questions]
 
 
 def _force_difficulty(questions: list[dict], difficulty: str) -> None:

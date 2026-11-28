@@ -1,12 +1,16 @@
 # CareerMind AI Interview Schemas
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
+import re
 from typing import Optional, List, Literal
 from datetime import datetime
+from app.core.interview_types import InterviewType
+from app.core.interview_scoring import interview_score
 
 class InterviewStartRequest(BaseModel):
-    interview_type: Literal["hr", "technical", "system_design", "mixed"]
+    interview_type: InterviewType
     job_title: str = Field(..., min_length=1, max_length=100)
     question_mode: Literal["review", "advanced"] = "review"
+    difficulty_mode: Literal["fixed", "adaptive"] = "adaptive"
     difficulty: Literal["easy", "medium", "hard"] = "medium"
     question_count: int = Field(default=5, ge=1, le=20)
 
@@ -20,6 +24,7 @@ class InterviewStartRequest(BaseModel):
 
 class InterviewAnswerRequest(BaseModel):
     answer: str = Field(..., min_length=1, description="Candidate's answer")
+    question_id: Optional[str] = Field(default=None, min_length=1, max_length=100)
 
     @field_validator("answer")
     @classmethod
@@ -33,10 +38,12 @@ class InterviewQuestion(BaseModel):
     question_id: str
     question_number: int
     question: str
-    category: Optional[str] = None  # behavioral | technical | system_design | hr
+    category: Optional[str] = None  # behavioral | technical
     difficulty: Optional[str] = None
     is_follow_up: bool = False
     parent_question_id: Optional[str] = None
+    knowledge_id: Optional[str] = None
+    is_favorited: bool = False
 
 class InterviewFeedback(BaseModel):
     question_id: Optional[str] = None
@@ -44,25 +51,47 @@ class InterviewFeedback(BaseModel):
     is_follow_up: bool = False
     parent_question_id: Optional[str] = None
     difficulty: Optional[str] = None
+    category: Optional[str] = None
+    topic: str = ""
+    expected_points: List[str] = Field(default_factory=list)
+    knowledge_id: Optional[str] = None
+    is_favorited: bool = False
     question: str = ""
     answer: str = ""
-    score: float = Field(ge=0, le=10)
+    score: int = Field(ge=1, le=10)
     strengths: List[str] = Field(default_factory=list)
     improvements: List[str] = Field(default_factory=list)
     model_answer: Optional[str] = None
     comments: str = ""
 
+    @field_validator('score', mode='before')
+    @classmethod
+    def normalize_score(cls, value):
+        return interview_score(value)
+
 class InterviewResult(BaseModel):
-    total_score: float = 0.0
+    total_score: int = Field(default=1, ge=1, le=10)
     feedbacks: List[InterviewFeedback] = Field(default_factory=list)
     overall_assessment: str = ""
     strengths: List[str] = Field(default_factory=list)
     areas_to_improve: List[str] = Field(default_factory=list)
     tips: List[str] = Field(default_factory=list)
 
+    @field_validator('total_score', mode='before')
+    @classmethod
+    def normalize_score(cls, value):
+        return interview_score(value)
+
+    @model_validator(mode='after')
+    def normalize_assessment(self):
+        self.overall_assessment = re.sub(r'\d+(?:\.\d+)?\s*/\s*10', f'{self.total_score}/10', self.overall_assessment)
+        return self
+
 class InterviewSessionResponse(BaseModel):
     session_id: str
     interview_type: str
+    difficulty_mode: Literal["fixed", "adaptive"] = "adaptive"
+    initial_difficulty: Literal["easy", "medium", "hard"] = "medium"
     status: str  # in_progress / completed
     current_question: Optional[InterviewQuestion] = None
     current_question_index: int = 0
@@ -78,6 +107,8 @@ class InterviewSessionListItem(BaseModel):
     session_id: str
     title: str
     type: str
+    difficulty_mode: Literal["fixed", "adaptive"] = "adaptive"
+    initial_difficulty: Literal["easy", "medium", "hard"] = "medium"
     status: str = "unavailable"
     created_at: Optional[str] = None
 

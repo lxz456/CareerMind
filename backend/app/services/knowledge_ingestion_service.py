@@ -3,6 +3,7 @@ import logging
 from dataclasses import dataclass
 
 from sqlalchemy.ext.asyncio import AsyncSession
+from app.config import get_settings
 
 from app.repositories import KnowledgeRepo, VectorKnowledgeRepo
 
@@ -68,7 +69,7 @@ class KnowledgeIngestionService:
 
         await db.flush()
         vector_indexed = 0
-        if vector_cards:
+        if vector_cards and get_settings().INTERVIEW_VECTOR_SEARCH_ENABLED:
             try:
                 vector_indexed = await VectorKnowledgeRepo.upsert_questions(vector_cards)
             except Exception:

@@ -88,7 +88,7 @@ async def run_career_planning_pipeline(
     resume_text: str,
     target_position: str = "",
     thread_id: Optional[str] = None,
-    target_location: str = "",
+    recruit_type: str = "intern",
     resume_from_checkpoint: bool = False,
     on_step=None,
 ) -> dict:
@@ -101,7 +101,7 @@ async def run_career_planning_pipeline(
         resume_text: Full text extracted from the uploaded resume
         target_position: Required job title supplied by the user
         thread_id: Checkpoint thread ID. Same ID = resume from last saved state.
-        target_location: JSearch 求职地区筛选
+        recruit_type: 实习、校招或社招；国内岗位不限城市
 
     Returns:
         Final state with resume_data, job_results, skill_gap_data, career_plan_data
@@ -116,7 +116,7 @@ async def run_career_planning_pipeline(
         graph_input = create_career_planning_state(
             resume_text=resume_text,
             target_position=target_position,
-            target_location=target_location,
+            recruit_type=recruit_type,
         )
 
     # stream_mode=values emits the merged state after each graph superstep. The two

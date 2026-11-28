@@ -1,0 +1,2 @@
+# Install in an isolated environment; the backend calls its MCP bridge.
+jobsearchradar[mcp]==2.3.10

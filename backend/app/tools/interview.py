@@ -4,18 +4,23 @@ import re
 import uuid
 
 from app.config import get_settings
+from app.core.interview_types import INTERVIEW_TYPES, MIXED_INTERVIEW_TYPES, QUESTION_CATEGORIES, TYPE_TO_CATEGORY
 from app.llm.interview_questions import generate_questions_by_llm
 from app.repositories.vector_knowledge_repo import VectorKnowledgeRepo
+from app.repositories.question_favorite_repo import QuestionFavoriteRepo
+from app.repositories.knowledge_repo import KnowledgeRepo
+from app.core.knowledge_text import term_coverage
+from app.database import async_session
+from app.llm.question_focus import is_single_question
 
 
-TYPE_TO_CATEGORY = {
-    "hr": "behavioral",
-    "technical": "technical",
-    "system_design": "system_design",
-    "mixed": None,
-}
 logger = logging.getLogger(__name__)
 _CJK_PATTERN = re.compile(r"[\u3400-\u4dbf\u4e00-\u9fff]")
+
+
+async def _favorite_question_ids(user_id: str) -> list[str]:
+    async with async_session() as db:
+        return await QuestionFavoriteRepo.ids(db, user_id)
 
 
 def _normalize_question(value: str) -> str:
@@ -74,16 +79,26 @@ async def generate_questions(
     question_mode: str = "review",
     question_index: int = 0,
     exclude_questions: list[str] | None = None,
+    user_id: str | None = None,
+    avoid_focus: dict | None = None,
 ) -> list[dict]:
-    """按复习/进阶模式编排 RAG 检索、LLM 出题和向量缓存。"""
+    """复习模式只检索当前用户的收藏；没有合适收藏时通过模型出题。"""
+    if interview_type not in INTERVIEW_TYPES:
+        raise ValueError("仅支持 HR、技术和混合面试")
     skills = skills or []
     exclude_questions = exclude_questions or []
     generation_type = interview_type
     if interview_type == "mixed" and question_count == 1:
-        generation_type = ("hr", "technical", "system_design")[question_index % 3]
+        generation_type = MIXED_INTERVIEW_TYPES[question_index % len(MIXED_INTERVIEW_TYPES)]
 
     selected = []
-    if question_mode == "review":
+    favorite_ids = []
+    if question_mode == 'review' and user_id:
+        try:
+            favorite_ids = await _favorite_question_ids(user_id)
+        except Exception:
+            logger.warning('Personal question collection unavailable; generating a new question')
+    if question_mode == "review" and favorite_ids:
         query = " ".join([
             target_position,
             generation_type,
@@ -92,17 +107,41 @@ async def generate_questions(
             " ".join(skills),
         ]).strip()
         try:
-            candidates = await VectorKnowledgeRepo.search_questions(
-                query,
-                top_k=max(question_count * 3, question_count),
-                category=TYPE_TO_CATEGORY.get(generation_type),
-                difficulty=difficulty,
-            )
+            if get_settings().INTERVIEW_VECTOR_SEARCH_ENABLED:
+                candidates = await VectorKnowledgeRepo.search_questions(
+                    query,
+                    top_k=max(question_count * 3, question_count),
+                    category=TYPE_TO_CATEGORY.get(generation_type),
+                    difficulty=difficulty,
+                    question_ids=favorite_ids,
+                )
+            else:
+                # The small-program image reuses owned SQL favorites without
+                # loading Chroma/BGE. Unrelated favorites still fall back to LLM.
+                async with async_session() as db:
+                    rows = await KnowledgeRepo.get_questions_by_ids(db, favorite_ids)
+                candidates = []
+                for row in rows:
+                    if row.difficulty != difficulty:
+                        continue
+                    if generation_type != 'mixed' and row.category != TYPE_TO_CATEGORY[generation_type]:
+                        continue
+                    score = term_coverage(target_position, f'{row.question} {row.topic or ""}')
+                    candidates.append({'id': row.id, 'score': score, 'document': row.question,
+                        'metadata': {'question': row.question, 'category': row.category,
+                                     'difficulty': row.difficulty, 'topic': row.topic or ''}})
+                candidates.sort(key=lambda item: (-item['score'], item['id']))
             candidates = [
                 candidate
                 for candidate in candidates
                 if float(candidate.get("score", 0))
                 >= get_settings().INTERVIEW_RAG_MIN_SCORE
+                and candidate.get('id') in favorite_ids
+                and is_single_question((candidate.get('metadata') or {}).get('question') or candidate.get('document', '').split('\n', 1)[0])
+                and (candidate.get("metadata") or {}).get("category") in (
+                    QUESTION_CATEGORIES if generation_type == "mixed"
+                    else (TYPE_TO_CATEGORY[generation_type],)
+                )
                 and _CJK_PATTERN.search(
                     str((candidate.get("metadata") or {}).get("question") or candidate.get("document", ""))
                 )
@@ -113,6 +152,14 @@ async def generate_questions(
         except Exception as exc:
             candidates = []
             logger.warning("Interview question cache search failed: %s", exc)
+
+        if candidates and avoid_focus:
+            # 优先取已知的其他主题；没有主题标签时无法确认是否换了考点，走模型生成。
+            previous_topic = _normalize_question(avoid_focus.get('topic') or '')
+            candidates = [candidate for candidate in candidates
+                          if previous_topic
+                          and (candidate.get('metadata') or {}).get('topic')
+                          and _normalize_question(candidate['metadata']['topic']) != previous_topic]
 
         if candidates:
             # Chroma 已按语义相似度降序返回；命中阈值后直接采用 Top-N，
@@ -134,6 +181,7 @@ async def generate_questions(
             exclude_questions=exclude_questions + [
                 item.get("question", "") for item in selected
             ],
+            avoid_focus=avoid_focus,
         )
         selected.extend(generated[:missing])
 

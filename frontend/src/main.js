@@ -7,8 +7,14 @@ import * as ElementPlusIconsVue from '@element-plus/icons-vue'
 
 import App from './App.vue'
 import router from './router'
+import './styles/theme.css'
+import './styles/responsive.css'
+import BrandMark from './components/BrandMark.vue'
+import PageHeading from './components/PageHeading.vue'
 
 const app = createApp(App)
+app.component('BrandMark', BrandMark)
+app.component('PageHeading', PageHeading)
 
 // 注册 Element Plus 图标
 for (const [key, component] of Object.entries(ElementPlusIconsVue)) {

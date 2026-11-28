@@ -18,13 +18,13 @@ const routes = [
         path: 'home',
         name: 'Home',
         component: () => import('../views/Home.vue'),
-        meta: { title: '首页' },
+        meta: { title: '成长首页' },
       },
       {
         path: 'planning',
         name: 'Planning',
         component: () => import('../views/Planning.vue'),
-        meta: { title: '规划提升' },
+        meta: { title: '职业规划' },
       },
       {
         path: 'interview',
@@ -35,8 +35,8 @@ const routes = [
       {
         path: 'knowledge',
         name: 'Knowledge',
-        component: () => import('../views/KnowledgeSearch.vue'),
-        meta: { title: '题库/学习中心' },
+        component: () => import('../views/PersonalQuestionBank.vue'),
+        meta: { title: '个人题库' },
       },
       {
         path: 'interview/:sessionId',
@@ -69,12 +69,17 @@ const routes = [
 const router = createRouter({
   history: createWebHistory(),
   routes,
+  scrollBehavior(to, from, savedPosition) {
+    return savedPosition || { top: 0 }
+  },
 })
 
 // 登录守卫
 router.beforeEach((to) => {
   const userStore = useUserStore()
-  document.title = to.meta.title ? `${to.meta.title} - CareerMind AI` : 'CareerMind AI'
+  document.title = to.meta.title
+    ? `${to.meta.title} - CareerMind AI`
+    : 'CareerMind AI'
 
   if (to.path !== '/login' && !userStore.isLoggedIn) {
     return { path: '/login' }

@@ -74,6 +74,7 @@ async def career_plan_node(state: CareerPlanningState) -> dict:
     try:
         result = await generate_career_plan(
             target_position=target_position,
+            recruit_type=state.get("recruit_type") or "intern",
             match_pct=match_pct,
             gaps=gaps,
         )

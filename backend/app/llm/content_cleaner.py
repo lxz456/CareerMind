@@ -2,7 +2,7 @@
 #
 # 职责：把 Tavily 搜到的学习资料网页，用 LLM 清洗成结构化资源卡片再入库。
 #
-# 岗位数据走 JSearch（本身就是结构化 JSON），由 tools/jsearch.py 做搜索编排，
+# 岗位数据由 tools/jobs.py 编排 job_radar MCP 查询，直接保留结构化 JD，
 # 不经过本模块清洗。
 from app.llm.llm_client import llm_json_call
 

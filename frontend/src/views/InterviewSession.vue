@@ -1,72 +1,136 @@
 <template>
   <div class="session">
-    <!-- 题目进度 -->
-    <div class="progress-bar">
-      <span>第 {{ currentIndex + 1 }} / {{ totalQuestions }} 题</span>
-      <el-progress :percentage="progressPct" :stroke-width="10" class="bar" />
-      <span class="answered-count">已回答 {{ answeredCount }} 轮</span>
-    </div>
-
-    <!-- 空态：题库为空 / LLM 未生成题目 -->
-    <div v-if="loading" class="empty-state" v-loading="true"></div>
-    <div v-else-if="!totalQuestions" class="empty-state">
-      <el-empty description="暂未生成面试题">
-        <el-button type="primary" @click="$router.push('/interview')">返回重试</el-button>
-      </el-empty>
-    </div>
-
-    <!-- 当前题 -->
-    <el-card v-else class="question-card">
-      <div class="q-header">
-        <el-tag size="small" :type="typeColor">{{ typeLabel }}</el-tag>
-        <el-tag v-if="currentQ?.difficulty" size="small" type="info">
-          {{ difficultyLabel }}
-        </el-tag>
-        <el-tag v-if="currentQ?.is_follow_up" size="small" type="warning">深入追问</el-tag>
+    <page-heading
+      eyebrow="ONE QUESTION AT A TIME"
+      title="专注这一题，说出你的思路"
+      description="不必急着给出完美答案，清晰的表达从梳理思路开始。"
+    />
+    <div v-if="totalQuestions" class="progress-bar">
+      <div class="progress-caption">
+        <span
+          >第 <b>{{ currentIndex + 1 }}</b> / {{ totalQuestions }} 题</span
+        ><span class="answered-count"
+          >{{ practiceModeLabel(difficultyMode, initialDifficulty) }} · 已回答
+          {{ answeredCount }} 轮</span
+        >
       </div>
-      <h3 class="question-text">{{ currentQ?.question }}</h3>
-
+      <el-progress
+        :percentage="progressPct"
+        :stroke-width="5"
+        :show-text="false"
+        color="#638963"
+      />
+    </div>
+    <div
+      v-if="loading"
+      class="empty-state"
+      v-loading="true"
+      aria-label="正在恢复面试"
+    ></div>
+    <div v-else-if="!totalQuestions" class="empty-state">
+      <el-empty description="暂未生成面试题"
+        ><el-button type="primary" @click="$router.push('/interview')"
+          >返回重试</el-button
+        ></el-empty
+      >
+    </div>
+    <el-card v-else class="question-card"
+      ><div class="question-toolbar">
+        <div class="q-header">
+          <el-tag size="small" :type="typeColor">{{ typeLabel }}</el-tag
+          ><el-tag v-if="currentQ?.difficulty" size="small" type="info">{{
+            difficultyLabel
+          }}</el-tag
+          ><el-tag v-if="currentQ?.is_follow_up" size="small" type="warning"
+            >深入追问</el-tag
+          >
+        </div>
+        <favorite-question-button
+          v-if="currentQ?.question_id"
+          :session-id="sessionId"
+          :question-id="currentQ.question_id"
+          v-model="currentQ.is_favorited"
+        />
+      </div>
+      <h2 class="question-text">{{ currentQ?.question }}</h2>
+      <div class="answer-label">
+        <label for="interview-answer">你的回答</label
+        ><span>{{ answer.length }} 字</span>
+      </div>
       <el-input
+        id="interview-answer"
         v-model="answer"
+        :disabled="submitting"
         type="textarea"
         :rows="7"
-        placeholder="在这里输入你的回答... 尽量结构化、具体"
+        placeholder="可以先给出结论，再补充原因、过程或实际例子……"
         class="answer-input"
+        @keydown.ctrl.enter.prevent="submit"
+        @keydown.meta.enter.prevent="submit"
       />
       <div class="actions">
-        <el-button type="primary" size="large" :loading="submitting" :disabled="!answer.trim()"
-                   @click="submit">
-          提交回答
-        </el-button>
+        <span class="keyboard-hint">Ctrl / ⌘ + Enter 提交</span
+        ><el-button
+          type="primary"
+          size="large"
+          :loading="submitting"
+          :disabled="!answer.trim()"
+          @click="submit"
+          >{{ submitting ? '正在分析回答' : '提交回答'
+          }}<el-icon><ArrowRight /></el-icon
+        ></el-button>
       </div>
-      <div v-if="streamMessage" class="stream-status">
-        <el-icon v-if="submitting" class="is-loading"><Loading /></el-icon>
-        <span>{{ streamMessage }}</span>
-      </div>
-    </el-card>
-
-    <!-- 上一题评分 -->
-    <el-card v-if="lastFeedback" class="feedback-card">
-      <template #header>
-        <div class="fb-header">
-          <span>上一题评分</span>
-          <el-rate :model-value="lastFeedback.score" disabled show-score score-template="{value} 分" />
-        </div>
-      </template>
+      <div
+        v-if="streamMessage"
+        class="stream-status"
+        role="status"
+        aria-live="polite"
+      >
+        <el-icon v-if="submitting" class="is-loading"><Loading /></el-icon
+        ><span>{{ streamMessage }}</span>
+      </div></el-card
+    >
+    <el-card v-if="lastFeedback" class="feedback-card"
+      ><template #header
+        ><div class="fb-header">
+          <span>上一题 · 回答复盘</span
+          ><interview-score
+            :score="lastFeedback.score"
+          /><favorite-question-button
+            v-if="lastFeedback.question_id"
+            :session-id="sessionId"
+            :question-id="lastFeedback.question_id"
+            v-model="lastFeedback.is_favorited"
+          /></div
+      ></template>
       <p class="fb-comment">{{ lastFeedback.comments }}</p>
-      <div v-if="lastFeedback.strengths?.length" class="fb-section">
-        <b>✅ 亮点</b>
-        <ul><li v-for="(s, i) in lastFeedback.strengths" :key="i">{{ s }}</li></ul>
+      <div class="feedback-columns">
+        <section
+          v-if="lastFeedback.strengths?.length"
+          class="fb-section strengths"
+        >
+          <b>做得好的地方</b>
+          <ul>
+            <li v-for="(s, i) in lastFeedback.strengths" :key="i">{{ s }}</li>
+          </ul>
+        </section>
+        <section
+          v-if="lastFeedback.improvements?.length"
+          class="fb-section improvements"
+        >
+          <b>下一次，可以更好</b>
+          <ul>
+            <li v-for="(s, i) in lastFeedback.improvements" :key="i">
+              {{ s }}
+            </li>
+          </ul>
+        </section>
       </div>
-      <div v-if="lastFeedback.improvements?.length" class="fb-section">
-        <b>⚠️ 改进</b>
-        <ul><li v-for="(s, i) in lastFeedback.improvements" :key="i">{{ s }}</li></ul>
-      </div>
-      <div v-if="lastFeedback.model_answer" class="fb-section">
-        <b>💡 参考回答</b>
+      <details v-if="lastFeedback.model_answer" class="reference-disclosure">
+        <summary>展开参考回答</summary>
         <p class="model-answer">{{ lastFeedback.model_answer }}</p>
-      </div>
-    </el-card>
+      </details></el-card
+    >
   </div>
 </template>
 
@@ -75,6 +139,9 @@ import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { getFeedback, streamAnswer } from '../api/interview'
+import FavoriteQuestionButton from '../components/FavoriteQuestionButton.vue'
+import InterviewScore from '../components/InterviewScore.vue'
+import { practiceModeLabel } from '../utils/interview'
 
 const route = useRoute()
 const router = useRouter()
@@ -84,11 +151,18 @@ const sessionId = route.params.sessionId
 const init = JSON.parse(localStorage.getItem(`interview_${sessionId}`) || '{}')
 
 const interviewType = ref(init.interview_type || '')
+const difficultyMode = ref(init.difficulty_mode || 'adaptive')
+const initialDifficulty = ref(init.initial_difficulty || 'medium')
 const currentQ = ref(init.current_question || null)
 const currentIndex = ref(init.current_question_index || 0)
 const totalQuestions = ref(init.total_questions || 0)
 const answeredCount = ref(init.answered_count || 0)
-const typeLabel = computed(() => ({ hr: 'HR 面试', technical: '技术面试', system_design: '系统设计', mixed: '混合面试' }[interviewType.value] || '面试'))
+const typeLabel = computed(
+  () =>
+    ({ hr: 'HR 面试', technical: '技术面试', mixed: '混合面试' })[
+      interviewType.value
+    ] || '面试',
+)
 const lastFeedback = ref(null)
 const loading = ref(true)
 
@@ -96,22 +170,42 @@ const answer = ref('')
 const submitting = ref(false)
 const streamMessage = ref('')
 
-const typeColor = computed(() => ({ hr: 'success', technical: 'primary', system_design: 'warning', mixed: 'danger' }[interviewType.value] || 'primary'))
-const difficultyLabel = computed(() => ({ easy: '简单', medium: '中等', hard: '困难' }[currentQ.value?.difficulty] || ''))
-const progressPct = computed(() => Math.round(((currentIndex.value) / totalQuestions.value) * 100))
+const typeColor = computed(
+  () =>
+    ({ hr: 'success', technical: 'primary', mixed: 'danger' })[
+      interviewType.value
+    ] || 'primary',
+)
+const difficultyLabel = computed(
+  () =>
+    ({ easy: '简单', medium: '中等', hard: '困难' })[
+      currentQ.value?.difficulty
+    ] || '',
+)
+const progressPct = computed(() =>
+  totalQuestions.value
+    ? Math.round((currentIndex.value / totalQuestions.value) * 100)
+    : 0,
+)
 
 // 每步保存会话状态，刷新可恢复
 function persistSession() {
-  localStorage.setItem(`interview_${sessionId}`, JSON.stringify({
-    interview_type: interviewType.value,
-    current_question: currentQ.value,
-    current_question_index: currentIndex.value,
-    total_questions: totalQuestions.value,
-    answered_count: answeredCount.value,
-  }))
+  localStorage.setItem(
+    `interview_${sessionId}`,
+    JSON.stringify({
+      interview_type: interviewType.value,
+      difficulty_mode: difficultyMode.value,
+      initial_difficulty: initialDifficulty.value,
+      current_question: currentQ.value,
+      current_question_index: currentIndex.value,
+      total_questions: totalQuestions.value,
+      answered_count: answeredCount.value,
+    }),
+  )
 }
 
 async function submit() {
+  if (submitting.value || !answer.value.trim()) return
   submitting.value = true
   streamMessage.value = '正在提交回答'
   try {
@@ -120,6 +214,8 @@ async function submit() {
     })
     lastFeedback.value = resp.last_feedback || null
     answeredCount.value = resp.answered_count || 0
+    difficultyMode.value = resp.difficulty_mode || difficultyMode.value
+    initialDifficulty.value = resp.initial_difficulty || initialDifficulty.value
     if (resp.status === 'completed') {
       localStorage.removeItem(`interview_${sessionId}`)
       ElMessage.success('面试完成！')
@@ -150,6 +246,8 @@ onMounted(async () => {
       return
     }
     interviewType.value = session.interview_type
+    difficultyMode.value = session.difficulty_mode || 'adaptive'
+    initialDifficulty.value = session.initial_difficulty || 'medium'
     currentQ.value = session.current_question
     currentIndex.value = session.current_question_index
     totalQuestions.value = session.total_questions
@@ -165,80 +263,229 @@ onMounted(async () => {
 
 <style scoped>
 .session {
-  max-width: 820px;
+  max-width: 920px;
   margin: 0 auto;
 }
-.empty-state {
-  margin-top: 80px;
-}
 .progress-bar {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  margin: 20px 0;
-  color: #606266;
+  padding: 19px 0 26px;
 }
-.progress-bar .bar {
-  flex: 1;
+.progress-caption {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  margin-bottom: 12px;
+  color: var(--muted);
+}
+.progress-caption b {
+  font-size: 20px;
+  color: var(--ink);
+  font-weight: 600;
+  margin: 0 2px;
 }
 .answered-count {
-  white-space: nowrap;
-  color: #909399;
-  font-size: 13px;
+  font-size: 11px;
+  align-self: end;
+  max-width: 65%;
+  text-align: right;
+}
+.empty-state {
+  min-height: 200px;
 }
 .question-card {
-  margin-bottom: 20px;
+  margin-bottom: 24px;
+}
+.question-card :deep(.el-card__body) {
+  padding: 30px;
+}
+.question-toolbar {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: center;
+  margin-bottom: 24px;
 }
 .q-header {
   display: flex;
-  gap: 8px;
-  margin-bottom: 12px;
+  flex-wrap: wrap;
+  gap: 7px;
 }
 .question-text {
-  font-size: 18px;
-  color: #303133;
-  line-height: 1.6;
-  margin-bottom: 16px;
+  font-size: 21px;
+  font-weight: 550;
+  line-height: 1.9;
+  color: var(--ink);
+  margin: 0 0 28px;
+  overflow-wrap: anywhere;
+}
+.answer-label {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 11px;
+  font-size: 12px;
+  font-weight: 550;
+}
+.answer-label > span {
+  font-size: 11px;
+  color: #95a08c;
+  font-weight: 400;
 }
 .answer-input {
-  margin-bottom: 16px;
+  margin-bottom: 20px;
+}
+.answer-input :deep(.el-textarea__inner) {
+  background: #fafbf7;
+  padding: 17px 19px;
 }
 .actions {
   display: flex;
-  justify-content: flex-end;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+}
+.keyboard-hint {
+  font-size: 10px;
+  color: #9aa48e;
+}
+.actions .el-button {
+  gap: 20px;
+  min-width: 155px;
 }
 .stream-status {
   display: flex;
   align-items: center;
+  gap: 7px;
   justify-content: flex-end;
-  gap: 6px;
-  margin-top: 10px;
-  color: #409eff;
-  font-size: 14px;
-}
-.feedback-card {
-  margin-bottom: 32px;
+  margin-top: 15px;
+  color: var(--brand);
+  font-size: 12px;
 }
 .fb-header {
   display: flex;
-  justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+.fb-header > span {
+  margin-right: auto;
+  font-size: 14px;
 }
 .fb-comment {
-  color: #606266;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.9;
+}
+.feedback-columns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 15px;
+  margin-top: 20px;
 }
 .fb-section {
-  margin-top: 10px;
+  padding: 18px;
+  background: #f1f6eb;
+  border-radius: 12px;
+  font-size: 12px;
+}
+.fb-section b {
+  color: #5b7a4e;
+  font-weight: 600;
 }
 .fb-section ul {
-  margin: 4px 0 0 18px;
-  color: #606266;
+  padding-left: 16px;
+  margin-top: 10px;
+  line-height: 1.9;
+  color: #64765c;
+}
+.improvements {
+  background: #faf5eb;
+}
+.improvements b {
+  color: #9b7a40;
+}
+.improvements ul {
+  color: #877650;
+}
+.reference-disclosure {
+  margin-top: 22px;
+  border-top: 1px solid var(--line);
+  padding-top: 18px;
+}
+.reference-disclosure summary {
+  cursor: pointer;
+  font-size: 12px;
+  color: var(--brand);
+  padding-block: 5px;
 }
 .model-answer {
-  color: #606266;
-  background: #f5f7fa;
-  padding: 10px;
-  border-radius: 6px;
-  margin-top: 4px;
+  white-space: pre-wrap;
+  background: #f7f9f3;
+  padding: 20px;
+  border-radius: 12px;
+  color: #56674d;
+  font-size: 13px;
+  line-height: 2;
+  margin-top: 14px;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 767px) {
+  .session > .page-heading {
+    margin-bottom: 8px;
+  }
+  .question-card :deep(.el-card__body) {
+    padding: 22px 18px;
+  }
+  .question-text {
+    font-size: 17px;
+    margin-bottom: 23px;
+  }
+  .question-toolbar {
+    align-items: flex-start;
+    gap: 8px;
+    margin-bottom: 22px;
+  }
+  .question-toolbar > .el-button {
+    flex-shrink: 0;
+    font-size: 10px;
+    padding-inline: 8px;
+  }
+  .q-header {
+    gap: 5px;
+  }
+  .q-header :deep(.el-tag) {
+    font-size: 10px;
+  }
+  .feedback-columns {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .keyboard-hint {
+    display: none;
+  }
+  .actions .el-button {
+    width: 100%;
+    min-height: 47px;
+  }
+  .fb-header {
+    gap: 12px;
+  }
+  .fb-header > span {
+    font-size: 13px;
+  }
+  .fb-header :deep(.el-rate__icon) {
+    font-size: 13px;
+    margin-right: 1px;
+  }
+  .fb-header :deep(.score-number) {
+    font-size: 12px;
+  }
+  .fb-header > .el-button {
+    margin-left: auto;
+  }
+  .model-answer {
+    padding: 15px;
+  }
+  .answer-input :deep(.el-textarea__inner) {
+    padding: 14px;
+  }
 }
 </style>

@@ -1,13 +1,34 @@
 <template>
   <div class="plan-timeline">
-    <el-timeline>
+    <div
+      v-if="props.data.overview || props.data.total_months"
+      class="plan-overview"
+    >
+      <h4>
+        规划概述
+        <el-tag v-if="props.data.total_months" size="small" type="info"
+          >预计 {{ props.data.total_months }} 个月</el-tag
+        >
+      </h4>
+      <p v-if="props.data.overview">{{ props.data.overview }}</p>
+    </div>
+    <div v-if="milestones.length" class="milestones">
+      <h4>关键里程碑</h4>
+      <ol>
+        <li v-for="(milestone, i) in milestones" :key="i">
+          {{ formatMilestone(milestone) }}
+        </li>
+      </ol>
+    </div>
+    <h4 v-if="props.data.plan?.length" class="monthly-title">月度学习任务</h4>
+    <el-timeline v-if="props.data.plan?.length">
       <el-timeline-item
         v-for="month in props.data.plan || []"
         :key="month.month"
         :timestamp="`第 ${month.month} 个月`"
         placement="top"
         type="primary"
-        color="#409eff"
+        color="#167467"
       >
         <el-card shadow="hover">
           <h4>{{ month.theme }}</h4>
@@ -20,8 +41,12 @@
                 {{ task.estimated_hours }}h
               </el-tag>
             </div>
-            <p class="task-desc" v-if="task.description">{{ task.description }}</p>
-            <p class="task-idea" v-if="task.project_idea">💡 实战项目：{{ task.project_idea }}</p>
+            <p class="task-desc" v-if="task.description">
+              {{ task.description }}
+            </p>
+            <p class="task-idea" v-if="task.project_idea">
+              💡 实战项目：{{ task.project_idea }}
+            </p>
             <div v-if="(task.resources || []).length" class="resources">
               <el-tag
                 v-for="(r, j) in task.resources"
@@ -30,7 +55,14 @@
                 class="res-tag"
                 :type="r.url ? 'success' : 'info'"
               >
-                <a v-if="r.url" :href="r.url" target="_blank" rel="noopener" class="res-link">{{ r.name || r.type }}</a>
+                <a
+                  v-if="r.url"
+                  :href="r.url"
+                  target="_blank"
+                  rel="noopener"
+                  class="res-link"
+                  >{{ r.name || r.type }}</a
+                >
                 <template v-else>{{ r.name || r.type }}</template>
               </el-tag>
             </div>
@@ -38,19 +70,55 @@
         </el-card>
       </el-timeline-item>
     </el-timeline>
-    <el-empty v-if="!props.data.plan || !props.data.plan.length" description="暂无规划" :image-size="60" />
+    <el-empty v-else description="该记录未包含月度任务明细" :image-size="60" />
   </div>
 </template>
 
 <script setup>
+import { computed } from 'vue'
+
 const props = defineProps({
   data: { type: Object, default: () => ({}) },
 })
+const milestones = computed(() =>
+  props.data.key_milestones?.length
+    ? props.data.key_milestones
+    : props.data.milestones || [],
+)
+
+function formatMilestone(milestone) {
+  if (typeof milestone === 'string') return milestone
+  if (!milestone || typeof milestone !== 'object') return ''
+  return [milestone.period, milestone.objective].filter(Boolean).join(' — ')
+}
 </script>
 
 <style scoped>
+.plan-overview,
+.milestones {
+  margin: 0 0 20px;
+  color: #52665c;
+  line-height: 1.7;
+}
+.plan-overview h4,
+.milestones h4,
+.monthly-title {
+  color: #203b36;
+  margin: 0 0 8px;
+}
+.plan-overview p {
+  margin: 0;
+  white-space: pre-wrap;
+}
+.milestones ol {
+  margin: 0;
+  padding-left: 22px;
+}
+.monthly-title {
+  margin-bottom: 16px;
+}
 .outcome {
-  color: #909399;
+  color: #7b8b7c;
   font-size: 13px;
   margin: 4px 0 12px;
 }
@@ -65,12 +133,12 @@ const props = defineProps({
   font-weight: 500;
 }
 .task-desc {
-  color: #606266;
+  color: #52665c;
   font-size: 13px;
   margin: 4px 0;
 }
 .task-idea {
-  color: #e6a23c;
+  color: #aa853d;
   font-size: 13px;
   margin: 4px 0;
 }
@@ -83,10 +151,63 @@ const props = defineProps({
 }
 
 .res-link {
-  color: inherit;          /* 跟随 tag 文字色 */
+  color: inherit; /* 跟随 tag 文字色 */
   text-decoration: none;
 }
 .res-link:hover {
   text-decoration: underline;
+}
+
+/* Mobile reading */
+.task-title {
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
+}
+.task-title > span {
+  min-width: 0;
+}
+.task-desc,
+.task-idea,
+.outcome {
+  overflow-wrap: anywhere;
+  line-height: 1.9;
+}
+.resources {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.res-tag {
+  max-width: 100%;
+  height: auto;
+  min-height: 27px;
+  padding: 4px 9px;
+  margin: 0;
+}
+.res-tag :deep(.el-tag__content) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.res-link {
+  overflow-wrap: anywhere;
+  line-height: 1.7;
+}
+@media (max-width: 767px) {
+  .task-title {
+    font-size: 13px;
+  }
+  .plan-timeline :deep(.el-card__body) {
+    padding: 16px;
+  }
+  .plan-overview,
+  .milestones {
+    font-size: 12px;
+  }
+  .task-idea {
+    font-size: 12px;
+  }
+  .plan-timeline :deep(.el-timeline-item__wrapper) {
+    padding-left: 23px;
+  }
 }
 </style>

@@ -1,0 +1,102 @@
+{
+  "syntheticData": true,
+  "checks": [
+    {
+      "device": "desktop",
+      "name": "home",
+      "width": 1440,
+      "height": 1000
+    },
+    {
+      "device": "desktop",
+      "name": "planning",
+      "width": 1440,
+      "height": 1000
+    },
+    {
+      "device": "desktop",
+      "name": "planning-result",
+      "width": 1440,
+      "height": 1000
+    },
+    {
+      "device": "desktop",
+      "name": "interview",
+      "width": 1440,
+      "height": 1000
+    },
+    {
+      "device": "desktop",
+      "name": "session",
+      "width": 1440,
+      "height": 1000
+    },
+    {
+      "device": "desktop",
+      "name": "report",
+      "width": 1440,
+      "height": 1000
+    },
+    {
+      "device": "desktop",
+      "name": "questions",
+      "width": 1440,
+      "height": 1000
+    },
+    {
+      "device": "desktop",
+      "name": "history",
+      "width": 1440,
+      "height": 1000
+    },
+    {
+      "device": "mobile",
+      "name": "home",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "device": "mobile",
+      "name": "planning",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "device": "mobile",
+      "name": "planning-result",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "device": "mobile",
+      "name": "interview",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "device": "mobile",
+      "name": "session",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "device": "mobile",
+      "name": "report",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "device": "mobile",
+      "name": "questions",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "device": "mobile",
+      "name": "history",
+      "width": 390,
+      "height": 844
+    }
+  ],
+  "errors": []
+}

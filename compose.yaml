@@ -1,0 +1,89 @@
+name: careermind
+
+services:
+  backend:
+    build:
+      context: ./backend
+    restart: unless-stopped
+    init: true
+    stop_grace_period: 45s
+    environment:
+      APP_NAME: CareerMind AI
+      APP_DEBUG: "false"
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      DATABASE_URL: sqlite+aiosqlite:////app/backend/data/careermind.db
+      CHECKPOINT_DB_PATH: /app/backend/data/langgraph_checkpoints.db
+      UPLOAD_DIR: ./uploads
+      CHROMA_PERSIST_DIR: /app/backend/chroma_db
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:?Set JWT_SECRET_KEY in .env.docker}
+      JWT_EXPIRE_MINUTES: ${JWT_EXPIRE_MINUTES:-10080}
+      DASHSCOPE_API_KEY: ${DASHSCOPE_API_KEY:?Set DASHSCOPE_API_KEY in .env.docker}
+      DASHSCOPE_MODEL: ${DASHSCOPE_MODEL:-qwen-plus}
+      DASHSCOPE_BASE_URL: ${DASHSCOPE_BASE_URL:-https://dashscope.aliyuncs.com/compatible-mode/v1}
+      LLM_TEMPERATURE: ${LLM_TEMPERATURE:-0.3}
+      LLM_ENABLE_THINKING: ${LLM_ENABLE_THINKING:-false}
+      LLM_TIMEOUT_SECONDS: ${LLM_TIMEOUT_SECONDS:-120}
+      LLM_OPERATION_TIMEOUT_SECONDS: ${LLM_OPERATION_TIMEOUT_SECONDS:-250}
+      LLM_MAX_RETRIES: ${LLM_MAX_RETRIES:-1}
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-text-embedding-v3}
+      EMBEDDING_BATCH_SIZE: ${EMBEDDING_BATCH_SIZE:-10}
+      EMBEDDING_TIMEOUT_SECONDS: ${EMBEDDING_TIMEOUT_SECONDS:-45}
+      EMBEDDING_MAX_RETRIES: ${EMBEDDING_MAX_RETRIES:-1}
+      JOBRADAR_PYTHON: /opt/jobradar/bin/python
+      JOBRADAR_HOME: /app/backend/data/jobradar
+      JOBRADAR_TIMEOUT_SECONDS: ${JOBRADAR_TIMEOUT_SECONDS:-90}
+      JOBRADAR_MAX_RESULTS: ${JOBRADAR_MAX_RESULTS:-10}
+      TAVILY_API_KEY: ${TAVILY_API_KEY:-}
+      TAVILY_TIMEOUT_SECONDS: ${TAVILY_TIMEOUT_SECONDS:-30}
+      EXTERNAL_API_MAX_RETRIES: ${EXTERNAL_API_MAX_RETRIES:-1}
+      MAX_UPLOAD_SIZE_MB: ${MAX_UPLOAD_SIZE_MB:-10}
+      CORS_ORIGINS: '[]'
+      BGE_RERANK_MODEL: ${BGE_RERANK_MODEL:-BAAI/bge-reranker-v2-m3}
+      BGE_RERANK_MODEL_DIR: ${BGE_RERANK_MODEL_DIR:-/models/bge-reranker-v2-m3}
+      BGE_RERANK_DEVICE: cpu
+      BGE_RERANK_BATCH_SIZE: ${BGE_RERANK_BATCH_SIZE:-4}
+      BGE_RERANK_TIMEOUT_SECONDS: ${BGE_RERANK_TIMEOUT_SECONDS:-60}
+      HF_HOME: /models/huggingface
+      TOKENIZERS_PARALLELISM: "false"
+    volumes:
+      - business_data:/app/backend/data
+      - uploads:/app/backend/uploads
+      - vector_data:/app/backend/chroma_db
+      - model_cache:/models
+    expose:
+      - "8010"
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    logging:
+      driver: local
+      options:
+        max-size: 10m
+        max-file: "3"
+
+  web:
+    build:
+      context: ./frontend
+    restart: unless-stopped
+    init: true
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "${BIND_ADDRESS:-127.0.0.1}:${WEB_PORT:-8080}:8080"
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    logging:
+      driver: local
+      options:
+        max-size: 10m
+        max-file: "3"
+
+volumes:
+  business_data:
+  uploads:
+  vector_data:
+  model_cache:

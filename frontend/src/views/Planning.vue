@@ -1,15 +1,48 @@
 <template>
   <div class="planning">
-    <!-- 步骤条 -->
-    <el-steps :active="step" align-center finish-status="success" class="steps">
-      <el-step title="上传简历" />
-      <el-step title="AI 分析" />
-      <el-step title="查看结果" />
-    </el-steps>
-
-    <!-- 步骤 1：上传 -->
-    <div v-if="step === 1" class="step-body">
+    <page-heading
+      eyebrow="FIND YOUR DIRECTION"
+      title="把理想岗位，变成清晰路径"
+      description="从你的简历出发，对照真实岗位要求，找到下一步值得投入的能力。"
+    />
+    <ol class="planning-steps" aria-label="规划进度">
+      <li
+        v-for="(label, i) in ['上传与目标', '分析与匹配', '你的成长方案']"
+        :key="label"
+        :class="{ current: step === i + 1, done: step > i + 1 }"
+        :aria-current="step === i + 1 ? 'step' : undefined"
+      >
+        <span
+          ><el-icon v-if="step > i + 1"><Check /></el-icon
+          ><template v-else>0{{ i + 1 }}</template></span
+        >{{ label }}<i v-if="i < 2"></i>
+      </li>
+    </ol>
+    <div v-if="step === 1" class="planning-upload-layout">
+      <aside class="planning-intro">
+        <span class="intro-symbol"
+          ><el-icon><Guide /></el-icon
+        ></span>
+        <h2>了解现在，<br />才能走向下一站。</h2>
+        <p>
+          不止是修改简历，而是把你的能力与目标岗位放在一起，找到真正需要补齐的部分。
+        </p>
+        <div
+          class="planning-deliverable"
+          v-for="(item, i) in [
+            '一份清晰的简历能力画像',
+            '真实岗位与技能差距对照',
+            '按阶段展开的学习与实践计划',
+          ]"
+          :key="item"
+        >
+          <span>0{{ i + 1 }}</span
+          >{{ item }}
+        </div>
+      </aside>
       <el-card class="upload-card">
+        <h2 class="form-heading">先认识一下你</h2>
+        <p class="form-description">上传简历，再告诉我们你想去的方向。</p>
         <el-upload
           drag
           :auto-upload="false"
@@ -18,103 +51,116 @@
           :on-change="handleFileChange"
           :on-exceed="handleExceed"
           :file-list="fileList"
+          aria-label="上传 PDF 或 Word 简历"
+          ><span class="upload-icon"
+            ><el-icon><Upload /></el-icon
+          ></span>
+          <div class="el-upload__text">点击选择，或将简历拖到这里</div>
+          <div class="file-hint">PDF / DOCX · 最大 10 MB</div></el-upload
         >
-          <el-icon :size="48" color="#409eff"><UploadFilled /></el-icon>
-          <div class="el-upload__text">将简历拖到此处，或 <em>点击上传</em></div>
-          <template #tip>
-            <div class="el-upload__tip">支持 PDF / DOCX，最大 10MB</div>
-          </template>
-        </el-upload>
-
-        <el-form label-width="90px" class="goal-form">
-          <el-form-item label="目标职位" required>
-            <el-input v-model="targetPosition" placeholder="必填，如：Java开发工程师 / Java Developer" clearable maxlength="100" />
-          </el-form-item>
-          <el-form-item label="求职地区">
-            <el-select v-model="targetLocation" placeholder="选填" clearable style="width: 100%">
-              <el-option label="美国" value="us" />
-              <el-option label="英国" value="gb" />
-              <el-option label="德国" value="de" />
-              <el-option label="日本" value="jp" />
-              <el-option label="新加坡" value="sg" />
-              <el-option label="中国香港" value="hk" />
-              <el-option label="中国台湾" value="tw" />
-            </el-select>
-          </el-form-item>
-        </el-form>
-
-        <el-button type="primary" size="large" :loading="starting"
-                   :disabled="!selectedFile || !targetPosition.trim()"
-                   @click="startAnalysis">
-          开始 AI 分析
-        </el-button>
+        <el-form label-position="top" class="goal-form"
+          ><el-form-item label="目标职位" required
+            ><el-input
+              v-model="targetPosition"
+              aria-label="目标职位"
+              placeholder="例如：AI 产品经理、Java 开发工程师"
+              clearable
+              maxlength="100" /></el-form-item
+          ><el-form-item label="求职类型" required
+            ><el-select
+              v-model="recruitType"
+              aria-label="求职类型"
+              placeholder="请选择求职类型"
+              style="width: 100%"
+              ><el-option
+                v-for="item in RECRUIT_TYPES"
+                :key="item.value"
+                :label="item.label"
+                :value="item.value" /></el-select></el-form-item
+        ></el-form>
+        <el-button
+          type="primary"
+          size="large"
+          :loading="starting"
+          :disabled="!selectedFile || !targetPosition.trim() || !recruitType"
+          class="analyze-button"
+          @click="startAnalysis"
+          >{{ starting ? '正在上传简历' : '生成我的成长方案'
+          }}<el-icon><ArrowRight /></el-icon
+        ></el-button>
+        <p class="form-footnote">分析完成后，可在历史记录中随时回看。</p>
       </el-card>
     </div>
-
-    <!-- 步骤 2：分析中 -->
     <div v-if="step === 2" class="step-body">
-      <el-card class="progress-card">
-        <el-progress type="circle" :percentage="progress" :width="140" :stroke-width="12"
-                     color="#409eff" />
+      <el-card class="progress-card" aria-live="polite"
+        ><span class="eyebrow">CONNECTING THE DOTS</span
+        ><el-progress
+          type="circle"
+          :percentage="progress"
+          :width="140"
+          :stroke-width="9"
+          color="#167467"
+        />
         <h3>{{ statusText }}</h3>
         <p class="sub">{{ currentStepText }}</p>
-        <el-button v-if="failed" type="danger" plain @click="reset">重新开始</el-button>
-        <el-button v-else-if="interrupted" type="primary" plain @click="router.push('/profile')">
-          前往历史记录继续
-        </el-button>
-      </el-card>
+        <p v-if="!failed && !interrupted" class="progress-note">
+          正在整理你的经历与机会，请稍候。
+        </p>
+        <el-button v-if="failed" type="danger" plain @click="reset"
+          >重新开始</el-button
+        ><el-button
+          v-else-if="interrupted"
+          type="primary"
+          plain
+          @click="router.push('/profile')"
+          >前往历史记录继续</el-button
+        ></el-card
+      >
     </div>
-
-    <!-- 步骤 3：结果 -->
     <div v-if="step === 3" class="step-body">
       <div class="result-actions">
-        <el-button size="small" @click="reset">重新规划</el-button>
+        <span class="micro-label">从认识自己，到知道下一步。</span
+        ><el-button size="small" @click="reset">重新规划</el-button>
       </div>
-
       <el-collapse v-model="activePanels" class="result-collapse">
-        <!-- 简历分析 -->
-        <el-collapse-item title="📄 简历分析" name="resume">
-          <div v-if="result?.resume_result">
-            <h4>{{ result.resume_result.name || '未识别姓名' }}</h4>
-            <p class="sub">目标岗位：{{ targetPosition }}</p>
+        <el-collapse-item title="01 / 简历能力画像" name="resume"
+          ><div v-if="result?.resume_result">
+            <h3>{{ result.resume_result.name || '你的能力画像' }}</h3>
+            <p class="sub">
+              目标岗位：{{ result.target_position || targetPosition }}
+            </p>
+            <p v-if="result.recruit_type" class="sub">
+              求职类型：{{ recruitTypeLabel(result.recruit_type) }}
+            </p>
             <div class="tags">
-              <el-tag v-for="(s, i) in result.resume_result.skills" :key="i" size="small"
-                      class="tag" type="primary">{{ s }}</el-tag>
+              <el-tag
+                v-for="(s, i) in result.resume_result.skills"
+                :key="i"
+                size="small"
+                >{{ s }}</el-tag
+              >
             </div>
-            <p v-if="result.resume_result.overall_assessment" class="assessment">
+            <p
+              v-if="result.resume_result.overall_assessment"
+              class="assessment"
+            >
               {{ result.resume_result.overall_assessment }}
             </p>
-          </div>
-        </el-collapse-item>
-
-        <!-- 岗位搜索 -->
-        <el-collapse-item title="💼 岗位搜索结果" name="jobs">
-          <div v-if="result?.job_result?.jobs?.length">
-            <el-table :data="result.job_result.jobs" size="small">
-              <el-table-column prop="title" label="岗位" min-width="140" />
-              <el-table-column prop="company" label="公司" min-width="100" />
-              <el-table-column prop="location" label="地点" width="90" />
-              <el-table-column prop="salary_range" label="薪资" width="130" />
-              <el-table-column label="相关度" width="120">
-                <template #default="{ row }">
-                  <el-progress :percentage="Math.round((row.score || 0) * 100)" :stroke-width="10" />
-                </template>
-              </el-table-column>
-              <el-table-column prop="reason" label="推荐理由" min-width="180" show-overflow-tooltip />
-            </el-table>
-          </div>
-          <el-empty v-else description="抱歉，没有符合的岗位" :image-size="60" />
-        </el-collapse-item>
-
-        <!-- 技能差距 -->
-        <el-collapse-item title="📊 技能差距" name="gap">
-          <skill-gap-chart v-if="result?.skill_gap_result" :data="result.skill_gap_result" />
-        </el-collapse-item>
-
-        <!-- 学习规划 -->
-        <el-collapse-item title="🗓️ 学习规划" name="plan">
-          <plan-timeline v-if="result?.career_plan_result" :data="result.career_plan_result" />
-        </el-collapse-item>
+          </div></el-collapse-item
+        >
+        <el-collapse-item title="02 / 真实岗位匹配" name="jobs"
+          ><job-matches :jobs="result?.job_result?.jobs || []"
+        /></el-collapse-item>
+        <el-collapse-item title="03 / 需要补齐的能力" name="gap"
+          ><skill-gap-chart
+            v-if="result?.skill_gap_result"
+            :data="result.skill_gap_result"
+        /></el-collapse-item>
+        <el-collapse-item title="04 / 你的学习路线" name="plan"
+          ><plan-timeline
+            v-if="result?.career_plan_result"
+            :data="result.career_plan_result"
+        /></el-collapse-item>
       </el-collapse>
     </div>
   </div>
@@ -132,6 +178,8 @@ import {
 } from '../api/workflow'
 import SkillGapChart from '../components/SkillGapChart.vue'
 import PlanTimeline from '../components/PlanTimeline.vue'
+import JobMatches from '../components/JobMatches.vue'
+import { RECRUIT_TYPES, recruitTypeLabel } from '../utils/jobs'
 
 const route = useRoute()
 const router = useRouter()
@@ -139,7 +187,7 @@ const step = ref(1)
 const fileList = ref([])
 const selectedFile = ref(null)
 const targetPosition = ref('')
-const targetLocation = ref('')
+const recruitType = ref('intern')
 const starting = ref(false)
 const runId = ref('')
 const failed = ref(false)
@@ -156,7 +204,14 @@ const STEP_LABELS = {
   career_plan: '生成学习规划',
   summary: '汇总报告',
 }
-const STEP_PROGRESS = { parallel_analysis: 0, resume_analysis: 20, job_search: 20, skill_gap: 60, career_plan: 80, summary: 100 }
+const STEP_PROGRESS = {
+  parallel_analysis: 0,
+  resume_analysis: 20,
+  job_search: 20,
+  skill_gap: 60,
+  career_plan: 80,
+  summary: 100,
+}
 
 const statusText = computed(() => {
   if (failed.value) return '分析失败'
@@ -164,8 +219,8 @@ const statusText = computed(() => {
   return progress.value >= 100 ? '分析完成' : 'AI 分析中...'
 })
 const currentStepText = computed(() => {
-  if (failed.value) return '请检查后端配置后重试'
-  if (interrupted.value) return '后端曾重启，请在历史记录中点击“继续”后恢复'
+  if (failed.value) return '分析暂时未能完成，你可以稍后重新尝试'
+  if (interrupted.value) return '本次分析已中断，可从历史记录继续'
   return currentStepName.value ? `当前：${currentStepName.value}` : '准备中...'
 })
 
@@ -190,6 +245,10 @@ async function startAnalysis() {
     ElMessage.warning('请输入目标岗位')
     return
   }
+  if (!RECRUIT_TYPES.some((item) => item.value === recruitType.value)) {
+    ElMessage.warning('请选择求职类型')
+    return
+  }
   starting.value = true
   try {
     // 1. 上传简历
@@ -198,7 +257,7 @@ async function startAnalysis() {
     const wf = await startCareerPlanning({
       resume_id: resume.id,
       target_position: normalizedTargetPosition,
-      target_location: targetLocation.value || null,
+      recruit_type: recruitType.value,
     })
     runId.value = wf.run_id
     step.value = 2
@@ -214,7 +273,9 @@ let timer = null
 
 async function applyWorkflowStatus(status) {
   currentStepName.value = STEP_LABELS[status.current_step] || ''
-  progress.value = Math.round(status.progress ?? STEP_PROGRESS[status.current_step] ?? 0)
+  progress.value = Math.round(
+    status.progress ?? STEP_PROGRESS[status.current_step] ?? 0,
+  )
 
   if (status.status === 'completed') {
     result.value = await getWorkflowResult(runId.value)
@@ -261,9 +322,8 @@ async function pollStatus() {
 
 async function restoreRequestedPlanning() {
   clearTimeout(timer)
-  const requestedRunId = typeof route.query.run_id === 'string'
-    ? route.query.run_id
-    : ''
+  const requestedRunId =
+    typeof route.query.run_id === 'string' ? route.query.run_id : ''
 
   // 普通 /planning 始终是新建页面。只有历史记录页携带 run_id 时才查看已有任务。
   if (!requestedRunId) {
@@ -275,7 +335,8 @@ async function restoreRequestedPlanning() {
     resetState()
     runId.value = requestedRunId
     const status = await getWorkflowStatus(runId.value)
-    if (route.query.run_id !== requestedRunId || runId.value !== requestedRunId) return
+    if (route.query.run_id !== requestedRunId || runId.value !== requestedRunId)
+      return
     if (await applyWorkflowStatus(status)) {
       timer = setTimeout(pollStatus, 2000)
     }
@@ -294,7 +355,7 @@ function resetState() {
   fileList.value = []
   selectedFile.value = null
   targetPosition.value = ''
-  targetLocation.value = ''
+  recruitType.value = 'intern'
   currentStepName.value = ''
   clearTimeout(timer)
 }
@@ -314,58 +375,242 @@ onBeforeUnmount(() => clearTimeout(timer))
 </script>
 
 <style scoped>
-.planning {
-  max-width: 960px;
-  margin: 0 auto;
+.planning-steps {
+  display: flex;
+  align-items: center;
+  list-style: none;
+  background: #edf1e8;
+  border: 1px solid #e3e8dc;
+  padding: 19px 26px;
+  border-radius: 14px;
+  margin-bottom: 28px;
 }
-.steps {
-  margin: 24px 0;
+.planning-steps li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  color: #8a9683;
+  flex: 1;
+  white-space: nowrap;
 }
-.step-body {
-  margin-top: 16px;
+.planning-steps li:last-child {
+  flex: 0 0 auto;
 }
-.upload-card, .progress-card {
-  max-width: 560px;
-  margin: 0 auto;
-  text-align: center;
-  padding: 16px;
+.planning-steps li > span {
+  border: 1px solid #ced7c4;
+  border-radius: 50%;
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  font-size: 10px;
+  flex-shrink: 0;
+}
+.planning-steps .current {
+  color: #285a40;
+  font-weight: 600;
+}
+.planning-steps .current > span {
+  background: #315e45;
+  border-color: #315e45;
+  color: white;
+}
+.planning-steps .done > span {
+  background: #dbe6d0;
+  border-color: #dbe6d0;
+  color: #527350;
+}
+.planning-steps i:not(.el-icon) {
+  height: 1px;
+  background: #d5ddca;
+  flex: 1;
+  margin: 0 22px 0 12px;
+}
+.planning-upload-layout {
+  display: grid;
+  grid-template-columns: 0.85fr 1.15fr;
+  gap: 40px;
+  max-width: 1000px;
+  margin: 35px auto;
+}
+.planning-intro {
+  padding: 24px 20px 20px 12px;
+}
+.intro-symbol {
+  width: 52px;
+  height: 52px;
+  background: #e6eedd;
+  border-radius: 15px;
+  color: #537346;
+  display: grid;
+  place-items: center;
+  font-size: 28px;
+  margin-bottom: 24px;
+}
+.planning-intro h2 {
+  font-size: 31px;
+  line-height: 1.6;
+  letter-spacing: -0.04em;
+  font-weight: 550;
+}
+.planning-intro > p {
+  font-size: 13px;
+  line-height: 1.95;
+  color: var(--muted);
+  margin: 16px 0 28px;
+  max-width: 290px;
+}
+.planning-deliverable {
+  margin: 18px 0;
+  font-size: 12px;
+  color: #61715c;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.planning-deliverable span {
+  font-size: 9px;
+  color: #9cab8b;
+}
+.upload-card {
+  min-width: 0;
+}
+.upload-card :deep(.el-card__body) {
+  padding: 30px;
+}
+.form-heading {
+  font-size: 19px;
+  font-weight: 600;
+  margin-bottom: 5px;
+}
+.form-description {
+  font-size: 12px;
+  color: var(--muted);
+  margin-bottom: 23px;
+}
+.upload-icon {
+  width: 45px;
+  height: 45px;
+  display: grid;
+  place-items: center;
+  background: #e9f0e2;
+  border-radius: 13px;
+  font-size: 24px;
+  color: #5b7b50;
+  margin: 0 auto 13px;
+}
+.file-hint {
+  font-size: 11px;
+  color: #929e89;
+  margin-top: 6px;
+}
+.el-upload__text {
+  font-size: 12px;
 }
 .goal-form {
-  margin: 20px 0 8px;
-  text-align: left;
+  margin-top: 25px;
+}
+.analyze-button {
+  width: 100%;
+  gap: 20px;
+}
+.form-footnote {
+  color: #87917f;
+  font-size: 10px;
+  margin-top: 15px;
+  text-align: center;
 }
 .progress-card {
+  max-width: 620px;
+  margin: 35px auto;
+  text-align: center;
   padding: 40px 0;
 }
-.progress-card h3 {
-  margin-top: 16px;
-  color: #303133;
+.progress-card .eyebrow {
+  margin-bottom: 30px;
 }
-.progress-card .sub {
-  color: #909399;
-  margin: 8px 0 16px;
+.progress-card h3 {
+  font-weight: 550;
+  margin: 22px 0 10px;
+}
+.progress-note {
+  margin-top: 18px;
+  color: #929c8a;
+  font-size: 12px;
+}
+.progress-card .el-button {
+  margin-top: 20px;
+}
+.sub {
+  color: var(--muted);
+  font-size: 13px;
+  margin-top: 6px;
 }
 .result-actions {
   display: flex;
-  justify-content: flex-end;
-  margin-bottom: 12px;
-}
-.result-collapse {
-  margin-bottom: 32px;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin: 5px 0 20px;
 }
 .tags {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  margin: 8px 0;
+  gap: 7px;
+  margin: 18px 0;
 }
 .assessment {
-  color: #606266;
-  font-size: 14px;
-  line-height: 1.6;
+  line-height: 1.9;
+  background: #f7f9f3;
+  padding: 18px;
+  border-radius: 10px;
+  overflow-wrap: anywhere;
 }
-.sub {
-  color: #909399;
-  font-size: 13px;
+@media (max-width: 767px) {
+  .planning-steps {
+    padding: 16px 12px;
+    margin-bottom: 24px;
+    justify-content: space-between;
+  }
+  .planning-steps li {
+    flex-direction: column;
+    flex: 1 !important;
+    font-size: 10px;
+    gap: 7px;
+  }
+  .planning-steps i:not(.el-icon) {
+    display: none;
+  }
+  .planning-upload-layout {
+    grid-template-columns: 1fr;
+    margin-top: 0;
+    gap: 0;
+  }
+  .planning-intro {
+    display: none;
+  }
+  .upload-card :deep(.el-card__body) {
+    padding: 23px 19px;
+  }
+  .form-heading {
+    font-size: 18px;
+  }
+  .form-description {
+    font-size: 12px;
+  }
+  .progress-card {
+    padding: 18px 0;
+  }
+  .result-actions {
+    align-items: flex-start;
+  }
+  .result-actions .micro-label {
+    font-size: 11px;
+    max-width: 170px;
+  }
+  .assessment {
+    padding: 14px;
+  }
 }
 </style>

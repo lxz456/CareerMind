@@ -19,6 +19,7 @@ from app.core.logging import configure_logging, reset_request_id, set_request_id
 from app.database import init_db
 from app.memory.checkpoint import close_checkpointer, init_checkpointer
 from app.api import auth, users, resume, interview, workflow, knowledge
+from app.services.search_runtime import prepare_search_runtime
 
 settings = get_settings()
 configure_logging()
@@ -37,6 +38,7 @@ async def lifespan(app: FastAPI):
     init_interview_graph()
     from app.services.workflow_service import WorkflowService
     interrupted = await WorkflowService.mark_interrupted_workflows()
+    app.state.search_runtime = await prepare_search_runtime()
     logger.info("%s v%s started", settings.APP_NAME, settings.APP_VERSION)
     logger.info("Database initialized")
     logger.info("Marked interrupted career planning workflows count=%d", interrupted)
@@ -125,4 +127,4 @@ async def root():
 @app.get("/health")
 async def health_check():
     """Health check endpoint."""
-    return {"status": "healthy"}
+    return {"status": "healthy", "search": getattr(app.state, 'search_runtime', {'status': 'not_initialized'})}

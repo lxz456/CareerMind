@@ -11,9 +11,8 @@ class CareerPlanningRequest(BaseModel):
     resume_id: Optional[str] = Field(None, description="已上传简历的 DB ID")
     resume_text: Optional[str] = Field(None, description="简历纯文本（如果没有 resume_id）")
     target_position: str = Field(..., min_length=1, max_length=100, description="必填目标岗位")
-    target_location: Optional[Literal["us", "gb", "de", "jp", "sg", "hk", "tw"]] = Field(
-        None,
-        description="JSearch 求职国家/地区代码",
+    recruit_type: Literal["intern", "campus", "social"] = Field(
+        "intern", description="求职类型：intern 实习、campus 校招、social 社招；查询国内岗位，不限城市",
     )
 
     model_config = {"extra": "forbid"}
@@ -51,6 +50,8 @@ class CareerPlanningResultResponse(BaseModel):
     """Complete result of the career planning pipeline."""
     run_id: str
     status: str
+    target_position: Optional[str] = None
+    recruit_type: Optional[Literal["intern", "campus", "social"]] = None
     resume_result: Optional[dict] = None       # Resume analysis node output
     job_result: Optional[dict] = None          # Job search node output
     skill_gap_result: Optional[dict] = None    # Skill gap node output
@@ -65,6 +66,7 @@ class CareerPlanningHistoryItem(BaseModel):
     status: str
     progress: float = 0.0
     target_position: Optional[str] = None   # 从 input_data.target_position 取
+    recruit_type: Optional[Literal["intern", "campus", "social"]] = None
     summary: Optional[str] = None
     error_code: Optional[str] = None
     created_at: Optional[datetime] = None
