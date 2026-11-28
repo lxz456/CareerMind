@@ -16,8 +16,8 @@
 <p align="center">
   <a href="#界面预览">界面预览</a> ·
   <a href="#五个模块两条核心路径">功能与流程</a> ·
-  <a href="#技术架构">技术架构</a> ·
-  <a href="#本地运行">本地运行</a>
+  <a href="#技术架构">架构设计</a> ·
+  <a href="#项目运行">项目运行</a>
 </p>
 
 ## 项目介绍
@@ -26,7 +26,7 @@ CareerMind AI 是一个面向高校学生与初入职场求职者的 AI 职业�
 
 路径 A 将简历与国内真实岗位要求对照，输出能力画像、技能差距和学习路线；路径 B 提供逐题作答、针对性追问与结构化反馈。个人题库与历史记录将练习内容沉淀下来，支持后续复习与继续练习。
 
-目前提供完整 Web 应用，支持桌面与手机浏览器。
+目前提供完整 Web 应用，支持桌面与手机浏览器、本地运行及 Docker 单实例部署。
 
 ## 界面预览
 
@@ -174,40 +174,101 @@ flowchart TB
 | 检索 | SQLite FTS5 / BM25、ChromaDB、RRF、BGE Reranker |
 | 数据与交付 | SQLite WAL、Docker Compose、Nginx、SSE 阶段反馈 |
 
-## 本地运行
+## 运行环境
 
-准备 **Python 3.11+** 和 **Node.js 20+**，先安装后端依赖：
+- **Python 3.11+**：后端服务与 AI 工作流。
+- **Node.js 20+、npm**：前端开发与构建。
+- **SQLite**：保存业务数据与工作流状态，首次启动时自动创建，无需单独安装数据库服务。
+
+## 项目运行
+
+### 目录介绍
+
+```text
+CareerMind/
+├── frontend/          # Vue 3 网页端
+├── backend/
+│   ├── app/           # API、业务服务与 Agent 工作流
+│   ├── scripts/       # 数据迁移与 MCP 桥接工具
+│   └── requirements.txt
+├── scripts/           # 岗位快照下载与展示截图工具
+└── .github/assets/    # README 封面与界面截图
+```
+
+### 运行准备
+
+- 准备自己的阿里云百炼／DashScope API Key，并开通所用对话模型和 Embedding 模型。
+- 职业规划使用 **job_radar 国内岗位快照**；外部学习资料搜索使用 **Tavily API Key**。
+- BGE 用于本地候选精排，已有权重可通过 `BGE_RERANK_MODEL_DIR` 指定路径。
+
+### 1. 克隆项目
 
 ```bash
 git clone https://github.com/lxz456/CareerMind.git
 cd CareerMind
+```
+
+### 2. 配置并启动后端
+
+创建虚拟环境：
+
+```bash
 python -m venv backend/venv
-# 激活虚拟环境：Windows 使用 backend\venv\Scripts\activate，Linux/macOS 使用 source backend/venv/bin/activate
+```
+
+激活环境，按操作系统选择一条命令：
+
+```powershell
+# Windows PowerShell
+.\backend\venv\Scripts\Activate.ps1
+```
+
+```bash
+# Linux / macOS
+source backend/venv/bin/activate
+```
+
+安装依赖。仅使用 CPU 时，建议先安装 CPU 版 PyTorch：
+
+```bash
+python -m pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.2.0"
 python -m pip install -r backend/requirements.txt
 ```
 
-在 `backend/.env` 中填写配置，密钥使用自己的账号与随机值：
+在 `backend` 目录新建 `.env` 文件，填写自己的配置：
 
 ```dotenv
 DATABASE_URL=sqlite+aiosqlite:///./data/careermind.db
 CHECKPOINT_DB_PATH=./data/langgraph_checkpoints.db
+
 JWT_SECRET_KEY=replace-with-your-own-random-secret
+
 DASHSCOPE_API_KEY=your-dashscope-api-key
 DASHSCOPE_MODEL=qwen-plus
 DASHSCOPE_BASE_URL=https://dashscope.aliyuncs.com/compatible-mode/v1
 LLM_ENABLE_THINKING=false
 LLM_JSON_MODE=true
+EMBEDDING_MODEL=text-embedding-v3
+
+# 使用职业规划的资料搜索时填写
+TAVILY_API_KEY=your-tavily-api-key
+JOBRADAR_HOME=./data/jobradar
 ```
 
-模型名称填写账号实际可用的模型；可用 `python -c "import secrets; print(secrets.token_urlsafe(48))"` 生成 JWT 密钥。
+模型名称填写账号实际可用的模型；JWT 密钥可通过 `python -c "import secrets; print(secrets.token_urlsafe(48))"` 生成。
+
+启动后端：
 
 ```bash
-# 在已激活虚拟环境的终端启动后端
 cd backend
 python -m uvicorn app.main:app --host 127.0.0.1 --port 8010
 ```
 
-另开终端启动前端：
+接口文档：`http://localhost:8010/docs`；健康检查：`http://localhost:8010/health`。
+
+### 3. 启动前端
+
+另开一个终端，在项目根目录执行：
 
 ```bash
 cd frontend
@@ -215,15 +276,29 @@ npm ci
 npm run dev
 ```
 
-打开 `http://localhost:5173`，注册账号后可体验模拟面试；API 文档为 `http://localhost:8010/docs`。
+打开 `http://localhost:5173`，注册账号后即可进入应用。前端通过 Vite 将 `/api/v1` 请求代理到后端。
 
-职业规划还需准备 [job_radar](https://github.com/lijiaqi-AI-Product-Manager/job_radar) 的独立 Python 环境与岗位快照，并配置 `JOBRADAR_PYTHON`、`JOBRADAR_HOME`；学习资料搜索使用 `TAVILY_API_KEY`。精排可通过 `BGE_RERANK_MODEL_DIR` 指定本地权重目录。
+### 4. 准备职业规划的岗位数据
+
+首次使用职业规划时，在项目根目录为 [job_radar](https://github.com/lijiaqi-AI-Product-Manager/job_radar) 建立独立环境并下载快照。Windows PowerShell 示例：
+
+```powershell
+python -m venv backend/.venv-jobradar
+.\backend\.venv-jobradar\Scripts\python.exe -m pip install -r backend/requirements-jobradar.txt
+.\backend\.venv-jobradar\Scripts\python.exe scripts/download_jobradar_snapshot.py
+```
+
+Linux / macOS 将后两条命令中的 Python 路径改为 `backend/.venv-jobradar/bin/python`。后端默认查找该独立环境；使用其他路径时，在 `.env` 中设置 `JOBRADAR_PYTHON`。快照存放于 `backend/data/jobradar`，准备完成后重启后端。
+
+### 手机浏览器体验
+
+手机与电脑连接同一 Wi-Fi，在 `frontend` 目录执行 `npm run dev -- --host 0.0.0.0`，然后用手机打开 `http://电脑局域网IPv4:5173`。
 
 ## 验证与迭代
 
-2026-11-28 本地验证：**143 项后端自动化测试通过，前端生产构建通过**；另使用合成内容完成真实模型的出题、评分、追问、报告、收藏与历史读取验证。桌面与移动布局通过浏览器检查。
+2026-11-28 本地验证：**143 项后端自动化测试通过，前端生产构建通过**；另使用合成内容完成真实模型的出题、评分、追问、报告、收藏与历史读取验证。桌面与移动布局也通过浏览器检查，演示截图可由仓库脚本重新生成。
 
-后续重点：评分标准与人工标注集校准、检索效果评测，以及学习计划可执行性的持续优化。
+后续重点包括评分标准与人工标注集的校准、检索效果评测，以及任务执行与部署能力的持续完善。
 
 ## 开源许可与数据来源
 
