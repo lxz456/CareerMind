@@ -83,3 +83,5 @@ wechat-miniprogram/project.private.config.json
 /frontend/Dockerfile
 /frontend/nginx/
 /.github/assets/screenshots/capture.json
+/backend/requirements-interview.txt
+/frontend/README.md
