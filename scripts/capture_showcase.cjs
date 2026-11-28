@@ -8,7 +8,7 @@ const fs = require('node:fs')
 const path = require('node:path')
 const assert = require('node:assert/strict')
 const root = path.resolve(__dirname, '..')
-const dest = path.join(root, 'docs/assets/screenshots')
+const dest = path.join(root, '.github/assets/screenshots')
 const base = process.env.SHOWCASE_URL || 'http://127.0.0.1:4186'
 fs.mkdirSync(dest, { recursive: true })
 

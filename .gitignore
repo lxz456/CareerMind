@@ -63,3 +63,23 @@ wechat-miniprogram/project.private.config.json
 /wechat-miniprogram/
 /deploy/cloudbase/
 /deploy/cloud/
+
+# Keep local verification and delivery materials outside the public showcase
+/backend/tests/
+/docs/
+/CONTRIBUTING.md
+/DEPLOYMENT_DOCKER.md
+/DEPLOYMENT_JOBRADAR.md
+/backend/.dockerignore
+/backend/.env.example
+/backend/Dockerfile
+/backend/Dockerfile.cloudbase
+/backend/cloudbase-entrypoint.py
+/backend/docker-entrypoint.py
+/backend/requirements-cloudbase.txt
+/compose.yaml
+/.env.docker.example
+/frontend/.dockerignore
+/frontend/Dockerfile
+/frontend/nginx/
+/.github/assets/screenshots/capture.json

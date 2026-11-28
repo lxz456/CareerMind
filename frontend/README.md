@@ -53,4 +53,4 @@ src/
 - API 地址由 `VITE_API_BASE_URL` 控制；本地 `frontend/.env.development` 默认为 `/api/v1`，通过 Vite 代理访问 `http://127.0.0.1:8010`。
 - `.env.development` 是本机配置且不会提交；新增环境时可复制 `.env.example`。生产环境未配置该变量时使用同域 `/api/v1`，并由网关反向代理。
 - 浏览器访问 `http://localhost:5173` 或 `http://127.0.0.1:5173` 均可（后端 CORS 已放行）。
-- 后端流程详见 [架构与状态恢复](../docs/ARCHITECTURE.md)，接口可在运行后访问 `http://localhost:8010/docs`。
+- 产品流程与架构见 [项目 README](../README.md#技术架构)，接口可在运行后访问 `http://localhost:8010/docs`。
