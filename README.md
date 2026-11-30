@@ -10,7 +10,7 @@
   <a href="https://github.com/lxz456/CareerMind"><img alt="Vue 3" src="https://img.shields.io/badge/Vue-3-2563eb?logo=vuedotjs&logoColor=white" /></a>
   <a href="https://github.com/lxz456/CareerMind"><img alt="FastAPI" src="https://img.shields.io/badge/FastAPI-Async-3272b7?logo=fastapi&logoColor=white" /></a>
   <a href="https://github.com/lxz456/CareerMind"><img alt="LangGraph" src="https://img.shields.io/badge/LangGraph-Workflow-183f7a" /></a>
-  <a href="LICENSE"><img alt="GPL-3.0 License" src="https://img.shields.io/badge/License-GPL--3.0-9a8053" /></a>
+  <a href="LICENSE"><img alt="PolyForm Noncommercial 1.0.0 License" src="https://img.shields.io/badge/License-PolyForm%20Noncommercial%201.0.0-2563eb" /></a>
 </p>
 
 <p align="center">
@@ -308,6 +308,6 @@ python -m venv backend/.venv-jobradar
 
 Linux / macOS 将后两条命令中的 Python 路径改为 `backend/.venv-jobradar/bin/python`。后端默认查找该独立环境；使用其他路径时，在 `.env` 中设置 `JOBRADAR_PYTHON`。快照存放于 `backend/data/jobradar`，准备完成后重启后端。
 
-## 开源许可与数据来源
+## 使用许可与数据来源
 
-项目代码采用 [GPL-3.0](LICENSE) 许可。岗位查询使用 [job_radar](https://github.com/lijiaqi-AI-Product-Manager/job_radar)，招聘内容与外部学习资料保留原始来源，使用时遵循对应数据源的许可与要求。
+项目原创代码采用 [PolyForm Noncommercial License 1.0.0](LICENSE) 许可。在许可规定的用途下，允许使用、修改和分发；许可范围之外的商业用途需另行获得授权。分发时须附带许可条款及适用声明。第三方组件、模型及数据仍遵循各自的许可，本许可不替代或限制其既有授权。岗位查询使用 [job_radar](https://github.com/lijiaqi-AI-Product-Manager/job_radar)，招聘内容与外部学习资料保留原始来源，使用时遵循对应数据源的许可与要求。
