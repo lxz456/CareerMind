@@ -114,8 +114,8 @@ const scorePct = computed(() =>
 )
 const scoreColor = computed(() => {
   const s = props.result?.total_score || 0
-  if (s >= 8) return '#638963'
-  if (s >= 6) return '#167467'
+  if (s >= 8) return '#4e7fcb'
+  if (s >= 6) return '#2563eb'
   if (s >= 4) return '#aa853d'
   return '#bd6157'
 })
@@ -134,7 +134,7 @@ const feedbackTitle = (feedback, index) => {
 }
 .score-card {
   margin-bottom: 24px;
-  background: #fdfefb;
+  background: #fbfcfe;
 }
 .score-wrap {
   display: flex;
@@ -158,7 +158,7 @@ const feedbackTitle = (feedback, index) => {
 .report-score small {
   font-size: 12px;
   letter-spacing: 0;
-  color: #92a082;
+  color: #828da0;
   font-weight: 400;
 }
 .score-info h2 {
@@ -175,7 +175,7 @@ const feedbackTitle = (feedback, index) => {
 .report-meta {
   display: block;
   font-size: 10px;
-  color: #8da07a;
+  color: #7a88a0;
   margin-top: 15px;
 }
 .summary-row {
@@ -186,8 +186,8 @@ const feedbackTitle = (feedback, index) => {
   height: 100%;
 }
 .strengths-card :deep(.el-card__header) {
-  color: #638258;
-  background: #f6f9f0;
+  color: #586782;
+  background: #f0f3f9;
 }
 .improvement-card :deep(.el-card__header) {
   color: #9a7e46;
@@ -222,7 +222,7 @@ const feedbackTitle = (feedback, index) => {
 .fb-c b {
   display: block;
   font-size: 11px;
-  color: #839476;
+  color: #768194;
   margin-bottom: 6px;
 }
 .fb-q {
@@ -231,8 +231,8 @@ const feedbackTitle = (feedback, index) => {
 }
 .chip {
   display: inline-block;
-  color: #678455;
-  background: #eef4e7;
+  color: #556684;
+  background: #e7ecf4;
   border-radius: 8px;
   padding: 6px 10px;
   margin: 0 6px 7px 0;
@@ -245,7 +245,7 @@ const feedbackTitle = (feedback, index) => {
   background: #faf4e6;
 }
 .fb-model {
-  background: #f5f8ef;
+  background: #eff2f8;
   padding: 20px;
   border-radius: 12px;
   margin-top: 18px;

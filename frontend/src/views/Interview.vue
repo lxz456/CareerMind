@@ -229,14 +229,14 @@ const types = [
     label: 'HR 面试',
     desc: '项目经历、职业规划、行为面试',
     icon: 'User',
-    color: '#638963',
+    color: '#4e7fcb',
   },
   {
     value: 'technical',
     label: '技术面试',
     desc: '技术深度、编程能力、框架原理',
     icon: 'Cpu',
-    color: '#167467',
+    color: '#2563eb',
   },
   {
     value: 'mixed',
@@ -326,7 +326,7 @@ async function confirmStart() {
 
 <style scoped>
 :global(.practice-mode-overlay) {
-  background: rgba(32, 52, 43, 0.28);
+  background: rgba(20, 39, 69, 0.28);
   backdrop-filter: blur(7px);
   -webkit-backdrop-filter: blur(7px);
 }
@@ -356,9 +356,9 @@ async function confirmStart() {
   min-width: 0;
 }
 .mode-card.chosen {
-  border-color: #568367;
-  box-shadow: 0 0 0 1px #568367;
-  background: #f0f5e9;
+  border-color: #3b73c7;
+  box-shadow: 0 0 0 1px #3b73c7;
+  background: #edf4ff;
 }
 .mode-card-top {
   display: flex;
@@ -372,8 +372,8 @@ async function confirmStart() {
   width: 39px;
   height: 39px;
   border-radius: 11px;
-  color: #678357;
-  background: #eef3e5;
+  color: #576783;
+  background: #e5eaf3;
   font-size: 23px;
 }
 .mode-icon.challenge {
@@ -385,13 +385,13 @@ async function confirmStart() {
   place-items: center;
   width: 17px;
   height: 17px;
-  border: 1px solid #c9d5c4;
+  border: 1px solid #c4cad5;
   border-radius: 50%;
   font-size: 11px;
 }
 .chosen .mode-radio {
-  background: #397558;
-  border-color: #397558;
+  background: #2563eb;
+  border-color: #2563eb;
   color: white;
 }
 .mode-card > b {
@@ -401,7 +401,7 @@ async function confirmStart() {
   margin-bottom: 4px;
 }
 .mode-subtitle {
-  color: #7c8d70;
+  color: #6f7a8e;
   font-size: 11px;
 }
 .mode-card p {
@@ -430,7 +430,7 @@ async function confirmStart() {
   border: 1px solid var(--line);
   border-radius: 10px;
   padding: 12px 8px;
-  background: #fafbf7;
+  background: #f7f8fb;
   color: var(--ink);
 }
 .difficulty-options b {
@@ -445,15 +445,15 @@ async function confirmStart() {
   margin-top: 3px;
 }
 .difficulty-options .chosen {
-  border-color: #568367;
+  border-color: #3b73c7;
   color: var(--brand);
-  background: #edf4e5;
+  background: #edf4ff;
 }
 .adaptive-detail {
   margin-top: 23px;
   padding: 18px;
-  border: 1px solid #e7ecdf;
-  background: #f7f9f2;
+  border: 1px solid #dfe4ec;
+  background: #f2f5f9;
   border-radius: 12px;
 }
 .adaptive-detail > b {
@@ -467,7 +467,7 @@ async function confirmStart() {
   margin-top: 16px;
   text-align: center;
   font-size: 11px;
-  color: #57724d;
+  color: #4d5b72;
 }
 .adaptive-bands small {
   display: block;
@@ -489,7 +489,7 @@ async function confirmStart() {
 .mode-summary {
   text-align: left;
   font-size: 11px;
-  color: #839476;
+  color: #768194;
   overflow-wrap: anywhere;
   min-width: 0;
 }
@@ -565,8 +565,8 @@ async function confirmStart() {
 }
 .section-label > span {
   font-size: 10px;
-  background: #edf2e7;
-  color: #52754e;
+  background: #e7ebf2;
+  color: #4e5c75;
   border-radius: 6px;
   padding: 3px 7px;
 }
@@ -594,18 +594,18 @@ async function confirmStart() {
     background 0.2s;
 }
 .type-card.active {
-  border-color: #568367;
-  background: #f0f5e9;
-  box-shadow: 0 0 0 1px #568367;
+  border-color: #3b73c7;
+  background: #edf4ff;
+  box-shadow: 0 0 0 1px #3b73c7;
 }
 .type-icon {
   display: grid;
   place-items: center;
-  color: #5b7760;
+  color: #5b6577;
   width: 36px;
   height: 36px;
   border-radius: 10px;
-  background: #f0f3ea;
+  background: #eaedf3;
   font-size: 22px;
   margin-bottom: 16px;
 }
@@ -627,11 +627,11 @@ async function confirmStart() {
   width: 16px;
   height: 16px;
   border-radius: 50%;
-  border: 1px solid #cad5c5;
+  border: 1px solid #c5cbd5;
 }
 .active .selection-dot {
-  background: #3a7556;
-  border-color: #3a7556;
+  background: #2563eb;
+  border-color: #2563eb;
   color: white;
   display: grid;
   place-items: center;
@@ -686,15 +686,15 @@ async function confirmStart() {
 }
 .practice-note {
   align-self: start;
-  background: #ecefdf;
-  border: 1px solid #e2e6d4;
+  background: #dfe5ef;
+  border: 1px solid #d4dbe6;
   padding: 27px 24px;
   border-radius: 18px;
   position: relative;
   overflow: hidden;
 }
 .practice-note .eyebrow {
-  color: #798467;
+  color: #677284;
   font-size: 9px;
 }
 .practice-note h3 {
@@ -705,13 +705,13 @@ async function confirmStart() {
   margin: 20px 0 12px;
 }
 .practice-note p {
-  color: #7a856c;
+  color: #6a7587;
   font-size: 12px;
   line-height: 1.9;
 }
 .note-rule {
   height: 1px;
-  background: #d9dfcb;
+  background: #cbd2df;
   margin: 24px 0;
 }
 .practice-tip {
@@ -719,15 +719,15 @@ async function confirmStart() {
   gap: 8px;
   margin: 14px 0;
   font-size: 11px;
-  color: #5c7055;
+  color: #555f70;
 }
 .practice-tip span {
   font-size: 9px;
-  color: #95a180;
+  color: #808ca1;
 }
 .note-art {
   font-size: 70px;
-  color: #cbd4b7;
+  color: #b7c2d4;
   display: block;
   margin: 36px 0 0 auto;
 }

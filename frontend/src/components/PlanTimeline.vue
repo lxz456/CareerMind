@@ -28,7 +28,7 @@
         :timestamp="`第 ${month.month} 个月`"
         placement="top"
         type="primary"
-        color="#167467"
+        color="#2563eb"
       >
         <el-card shadow="hover">
           <h4>{{ month.theme }}</h4>
@@ -94,16 +94,21 @@ function formatMilestone(milestone) {
 </script>
 
 <style scoped>
+.res-tag.el-tag--success {
+  --el-tag-bg-color: var(--el-color-primary-light-9);
+  --el-tag-border-color: var(--el-color-primary-light-7);
+  --el-tag-text-color: var(--brand);
+}
 .plan-overview,
 .milestones {
   margin: 0 0 20px;
-  color: #52665c;
+  color: #515967;
   line-height: 1.7;
 }
 .plan-overview h4,
 .milestones h4,
 .monthly-title {
-  color: #203b36;
+  color: #1e3552;
   margin: 0 0 8px;
 }
 .plan-overview p {
@@ -118,7 +123,7 @@ function formatMilestone(milestone) {
   margin-bottom: 16px;
 }
 .outcome {
-  color: #7b8b7c;
+  color: #747f92;
   font-size: 13px;
   margin: 4px 0 12px;
 }
@@ -133,7 +138,7 @@ function formatMilestone(milestone) {
   font-weight: 500;
 }
 .task-desc {
-  color: #52665c;
+  color: #515967;
   font-size: 13px;
   margin: 4px 0;
 }

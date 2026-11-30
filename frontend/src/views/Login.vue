@@ -159,13 +159,13 @@ async function handleRegister() {
   display: grid;
   grid-template-columns: 1fr 1fr;
   padding: 18px;
-  background: #f5f6f0;
+  background: #f0f2f6;
 }
 .login-story {
   min-height: calc(100dvh - 36px);
   padding: 36px 44px;
-  background: #1e493c;
-  color: #f0f4e7;
+  background: #183f7a;
+  color: #e7ecf4;
   border-radius: 22px;
   position: relative;
   overflow: hidden;
@@ -181,8 +181,8 @@ async function handleRegister() {
   letter-spacing: -0.3px;
 }
 .story-brand :deep(.brand-mark) {
-  background: #d1dfa9;
-  color: #31523b;
+  background: #a9bddf;
+  color: #313d52;
 }
 .story-copy {
   margin: auto 0;
@@ -191,7 +191,7 @@ async function handleRegister() {
   padding-block: 60px;
 }
 .story-copy .eyebrow {
-  color: #a9c29e;
+  color: #9eabc2;
   font-size: 9px;
 }
 .story-copy h1 {
@@ -202,7 +202,7 @@ async function handleRegister() {
   margin: 25px 0;
 }
 .story-copy p {
-  color: #acc7b4;
+  color: #acb6c7;
   font-size: 14px;
   line-height: 2;
 }
@@ -211,12 +211,12 @@ async function handleRegister() {
   align-items: center;
   gap: 12px;
   margin-top: 42px;
-  color: #c1d2ab;
+  color: #abb9d2;
   font-size: 11px;
 }
 .story-path i {
   height: 1px;
-  background: #6d8b65;
+  background: #65738b;
   width: 24px;
 }
 .story-bottom {
@@ -224,14 +224,14 @@ async function handleRegister() {
   justify-content: space-between;
   font-size: 10px;
   letter-spacing: 0.05em;
-  color: #96b297;
+  color: #96a0b2;
   z-index: 1;
 }
 .story-circle {
   position: absolute;
   width: 500px;
   height: 500px;
-  border: 1px solid #71936240;
+  border: 1px solid #62749340;
   border-radius: 50%;
   right: -340px;
   top: 12%;
@@ -240,7 +240,7 @@ async function handleRegister() {
   content: '';
   position: absolute;
   inset: -55px;
-  border: 1px solid #71936230;
+  border: 1px solid #62749330;
   border-radius: 50%;
 }
 .login-form-region {
@@ -255,7 +255,7 @@ async function handleRegister() {
   max-width: 360px;
 }
 .login-card > .eyebrow {
-  color: #8b9a7c;
+  color: #7c879a;
   font-size: 9px;
 }
 .login-card h2 {
@@ -270,7 +270,7 @@ async function handleRegister() {
   margin-bottom: 27px;
 }
 .tabs :deep(.el-tabs__nav-wrap:after) {
-  background: #e0e6da;
+  background: #dadee6;
   height: 1px;
 }
 .tabs :deep(.el-tabs__header) {
@@ -286,14 +286,14 @@ async function handleRegister() {
 }
 .login-footnote {
   font-size: 11px;
-  color: #8e9a83;
+  color: #818b9c;
   text-align: center;
   margin-top: 25px;
   letter-spacing: 0.03em;
 }
 .login-copyright {
   font-size: 10px;
-  color: #a0aa96;
+  color: #959dab;
   margin-top: 60px;
 }
 .mobile-login-brand {

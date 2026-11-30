@@ -1,11 +1,18 @@
 # CareerMind AI Resume Repository — 简历表数据访问
-from sqlalchemy import select
+from sqlalchemy import select, func
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.resume import Resume
 
 
 class ResumeRepo:
+    @staticmethod
+    async def list_by_user(db: AsyncSession, user_id: str, limit: int = 10, offset: int = 0):
+        query = select(Resume).where(Resume.user_id == user_id).order_by(Resume.created_at.desc(), Resume.id.desc())
+        rows = list((await db.execute(query.limit(limit).offset(offset))).scalars().all())
+        total = await db.scalar(select(func.count()).select_from(Resume).where(Resume.user_id == user_id))
+        return rows, total or 0
+
     @staticmethod
     async def list_completed_by_user(
         db: AsyncSession,

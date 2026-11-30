@@ -94,8 +94,8 @@ defineProps({ jobs: { type: Array, default: () => [] } })
   flex-shrink: 0;
   width: 35px;
   height: 35px;
-  background: #ebf1e6;
-  color: #78916a;
+  background: #e6eaf1;
+  color: #6a7891;
   border-radius: 9px;
   font-size: 13px;
 }
@@ -129,10 +129,10 @@ defineProps({ jobs: { type: Array, default: () => [] } })
 }
 .job-score {
   font-size: 11px;
-  color: #8a9780;
+  color: #7e8899;
 }
 .job-score b {
-  color: #67855a;
+  color: #5a6a85;
   margin-left: 5px;
   font-size: 12px;
 }
@@ -148,12 +148,12 @@ defineProps({ jobs: { type: Array, default: () => [] } })
 }
 .source-details summary {
   cursor: pointer;
-  color: #8a9780;
+  color: #7e8899;
   font-size: 10px;
 }
 .source-note {
   font-size: 10px;
-  color: #8a9780;
+  color: #7e8899;
   line-height: 1.8;
   overflow-wrap: anywhere;
 }

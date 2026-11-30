@@ -23,8 +23,8 @@
   flex: 0 0 auto;
   display: grid;
   place-items: center;
-  color: #e1edc8;
-  background: #194b3e;
+  color: #eaf2ff;
+  background: #2563eb;
   border-radius: 12px;
 }
 svg {

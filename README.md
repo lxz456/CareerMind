@@ -7,14 +7,14 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/lxz456/CareerMind"><img alt="Vue 3" src="https://img.shields.io/badge/Vue-3-4f8f68?logo=vuedotjs&logoColor=white" /></a>
-  <a href="https://github.com/lxz456/CareerMind"><img alt="FastAPI" src="https://img.shields.io/badge/FastAPI-Async-177568?logo=fastapi&logoColor=white" /></a>
-  <a href="https://github.com/lxz456/CareerMind"><img alt="LangGraph" src="https://img.shields.io/badge/LangGraph-Workflow-315c4f" /></a>
+  <a href="https://github.com/lxz456/CareerMind"><img alt="Vue 3" src="https://img.shields.io/badge/Vue-3-2563eb?logo=vuedotjs&logoColor=white" /></a>
+  <a href="https://github.com/lxz456/CareerMind"><img alt="FastAPI" src="https://img.shields.io/badge/FastAPI-Async-3272b7?logo=fastapi&logoColor=white" /></a>
+  <a href="https://github.com/lxz456/CareerMind"><img alt="LangGraph" src="https://img.shields.io/badge/LangGraph-Workflow-183f7a" /></a>
   <a href="LICENSE"><img alt="GPL-3.0 License" src="https://img.shields.io/badge/License-GPL--3.0-9a8053" /></a>
 </p>
 
 <p align="center">
-  <a href="#界面预览">界面预览</a> ·
+  <a href="#成长首页">界面预览</a> ·
   <a href="#五个模块两条核心路径">功能与流程</a> ·
   <a href="#技术架构">架构设计</a> ·
   <a href="#项目运行">项目运行</a>
@@ -70,6 +70,17 @@ CareerMind AI 是一个面向高校学生与初入职场求职者的 AI 职业�
 
 </details>
 
+### 个人主页：资料、规划与简历集中管理
+
+<table>
+  <tr>
+    <td width="65%"><img src=".github/assets/screenshots/desktop-personal-home.png" alt="个人主页：账号、姓名、性别、未来规划与简历管理" /></td>
+    <td width="35%"><img src=".github/assets/screenshots/mobile-personal-home.png" alt="手机端个人主页与固定底部导航" /></td>
+  </tr>
+</table>
+
+点击头像进入个人主页，可维护姓名、性别和未来规划，查看、下载或补充简历；页面底部提供退出登录入口。简历按当前账号隔离。
+
 ### 手机浏览器适配
 
 <table>
@@ -80,6 +91,8 @@ CareerMind AI 是一个面向高校学生与初入职场求职者的 AI 职业�
   </tr>
   <tr><td align="center">成长首页</td><td align="center">面试练习</td><td align="center">个人题库</td></tr>
 </table>
+
+手机底部五项导航固定在可视区域底端，滚动页面时仍可切换模块。
 
 ## 五个模块，两条核心路径
 
@@ -128,18 +141,20 @@ flowchart LR
 | **3–6 分** | 有明确回答依据与有效候选时，尝试一次关联追问 |
 | **7–10 分** | 直接进入下一道基础题，或结束并生成报告 |
 
-追问候选需提供可核查的回答原文短语和缺口说明，并经过程序检查；每道基础题最多追问一次。评分统一为 **1–10 整数**。
+追问候选需提供可核查的回答原文短语和缺口说明，并经过程序检查；每道基础题最多追问一次。评分统一为 **1–10 整数**。 候选缺失或依据校验不通过时，最多补生成一次并重新校验；仍不合格则进入下一题或结束。
+
+新题生成后进行完全重复和高度近似检查，命中时重新生成，最多生成 3 次。回答提交携带题目 ID，发生旧题冲突时同步最新会话；评分或出题中断后，可从已保存的工作流节点继续处理。
 
 自适应挑战从中等难度开始，以一道基础题及其可选追问的**原始平均分**调整下一题：`< 3` 降一档，`3 ≤ 均分 < 7` 保持，`≥ 7` 升一档；固定练习全程保持用户选定的难度。
 
 ### 个人题库按查询特点选择检索路径
 
 ```text
-简短、明确且关键词全部命中 → FTS5 / BM25 快速返回
-自然语言或关键词未充分命中 → BM25 + Chroma 语义召回 → RRF 融合 → 有界 BGE 精排
+简短、明确且关键词全部命中 → 关系库关键词检索快速返回
+自然语言或关键词未充分命中 → 关键词 + Chroma 语义召回 → RRF 融合 → 有界 BGE 精排
 ```
 
-检索范围限定为当前账号的收藏；关系库保存题目内容与个人参考答案，向量库用于召回。启动预加载、CPU INT8 与精排候选数量控制用于降低本地推理等待。
+SQLite 使用 FTS5 / BM25，PostgreSQL 使用分词后的 ILIKE 召回与词项覆盖度排序。检索范围限定为当前账号的收藏；关系库保存题目内容与个人参考答案，向量库用于召回。启动预加载、CPU INT8 与精排候选数量控制用于降低本地推理等待。
 
 ## 技术架构
 
@@ -149,8 +164,8 @@ flowchart TB
     API --> S[业务服务与事务]
     S --> A[LangGraph 职业规划工作流]
     S --> B[LangGraph 模拟面试工作流]
-    S --> SQL[(SQLite 业务数据)]
-    A --> CP[(LangGraph SQLite Checkpoint)]
+    S --> SQL[(SQLite / PostgreSQL 业务数据)]
+    A --> CP[(SQLite / PostgreSQL Checkpoint)]
     B --> CP
     A --> JOB[job_radar MCP]
     A --> SEARCH[Tavily 学习资料]
@@ -165,14 +180,14 @@ flowchart TB
 | API 与业务 | FastAPI、Pydantic、AsyncIO、SQLAlchemy Async |
 | 工作流 | LangGraph：节点编排、条件路由、`interrupt` / `Command` 与 checkpoint |
 | 模型 | DashScope OpenAI 兼容接口；模型由环境变量指定 |
-| 检索 | SQLite FTS5 / BM25、ChromaDB、RRF、BGE Reranker |
-| 数据与交付 | SQLite WAL、Docker Compose、Nginx、SSE 阶段反馈 |
+| 检索 | SQLite FTS5 / BM25 或 PostgreSQL 关键词召回、ChromaDB、RRF、BGE Reranker |
+| 数据与交付 | 本地 SQLite WAL；阿里云 ECS 上使用 PostgreSQL，业务数据与 Checkpoint 分库；Docker Compose、Nginx、SSE 阶段反馈 |
 
 ## 运行环境
 
 - **Python 3.11+**：后端服务与 AI 工作流。
 - **Node.js 20+、npm**：前端开发与构建。
-- **SQLite**：保存业务数据与工作流状态，首次启动时自动创建，无需单独安装数据库服务。
+- **数据库**：本地默认 SQLite，首次启动时自动创建；也支持 PostgreSQL 保存业务数据和工作流状态。
 
 ## 项目运行
 
@@ -250,6 +265,15 @@ JOBRADAR_HOME=./data/jobradar
 ```
 
 模型名称填写账号实际可用的模型；JWT 密钥可通过 `python -c "import secrets; print(secrets.token_urlsafe(48))"` 生成。
+
+如使用 PostgreSQL，先准备业务库 `careermind` 和工作流库 `careermind_checkpoints`，并为应用账号授予建表及读写权限。将 `.env` 中的数据库配置替换为：
+
+```dotenv
+DATABASE_URL=postgresql+psycopg://YOUR_USER:YOUR_PASSWORD@YOUR_HOST:5432/careermind
+CHECKPOINT_DATABASE_URL=postgresql://YOUR_USER:YOUR_PASSWORD@YOUR_HOST:5432/careermind_checkpoints
+```
+
+替换为自己的连接信息，启动时会创建所需表；本地使用 SQLite 时保持原配置即可。
 
 启动后端：
 

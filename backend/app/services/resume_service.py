@@ -1,12 +1,15 @@
 # CareerMind AI Resume Service
 from fastapi import UploadFile, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
+from pathlib import Path
+from app.config import get_settings
 
 from app.repositories import ResumeRepo, UserRepo
 from app.utils.file_parser import save_upload_file, extract_text
 from app.schemas.resume import (
     ResumeUploadResponse,
     ResumeDetailResponse,
+    ResumeListResponse,
 )
 
 
@@ -27,6 +30,22 @@ def calculate_resume_score(parsed_data: dict) -> float:
 
 
 class ResumeService:
+    @staticmethod
+    async def list_resumes(db: AsyncSession, user_id: str, limit: int = 10, offset: int = 0):
+        rows, total = await ResumeRepo.list_by_user(db, user_id, limit, offset)
+        return ResumeListResponse(resumes=[ResumeUploadResponse.model_validate(row) for row in rows], total=total)
+
+    @staticmethod
+    async def download_resume(db: AsyncSession, user_id: str, resume_id: str):
+        resume = await ResumeRepo.get_by_id_and_user(db, resume_id, user_id)
+        if not resume:
+            raise HTTPException(status_code=404, detail='Resume not found')
+        root = Path(get_settings().UPLOAD_DIR).resolve()
+        path = Path(resume.file_path).resolve()
+        if not path.is_relative_to(root) or not path.is_file():
+            raise HTTPException(status_code=404, detail='原始文件暂不可用，仍可查看已保存的简历内容')
+        return path, resume.original_filename
+
     @staticmethod
     async def upload_and_extract(
         db: AsyncSession,

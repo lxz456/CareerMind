@@ -1,7 +1,7 @@
 # CareerMind AI User Schemas
 from datetime import datetime
 from pydantic import BaseModel, Field
-from typing import Optional
+from typing import Optional, Literal
 
 # ---- Auth ----
 class UserRegisterRequest(BaseModel):
@@ -25,6 +25,7 @@ class UserProfileResponse(BaseModel):
     email: str
     username: str
     full_name: Optional[str] = None
+    gender: Optional[Literal['male', 'female', 'unspecified']] = None
     phone: Optional[str] = None
     avatar_url: Optional[str] = None
     bio: Optional[str] = None
@@ -39,6 +40,7 @@ class UserProfileResponse(BaseModel):
 
 class UserProfileUpdateRequest(BaseModel):
     full_name: Optional[str] = Field(None, max_length=100)
+    gender: Optional[Literal['male', 'female', 'unspecified']] = None
     phone: Optional[str] = Field(None, max_length=20)
     avatar_url: Optional[str] = Field(None, max_length=500)
     bio: Optional[str] = None

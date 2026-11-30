@@ -24,7 +24,7 @@ langgraph-checkpoint-sqlite>=3.0.0  # 持久化 LangGraph 短期记忆
 # File Parsing
 python-docx>=1.1.0
 PyPDF2>=3.0.0                  # PDF 文本提取回退
-pymupdf>=1.25.0                # PDF 文本提取主实现（fitz）
+pymupdf>=1.25.0,<2.0           # PDF 文本提取主实现（fitz）；2.x 需另做兼容验证
 
 # Vector Store (RAG)
 chromadb>=0.5.0                # ChromaDB 持久化向量库
@@ -41,3 +41,6 @@ pydantic-settings>=2.7.0
 python-dotenv>=1.0.0
 httpx>=0.28.0                  # Tavily 资料检索与外部 HTTP 请求
 jieba>=0.42.1                  # 中文 BM25 索引与查询统一分词
+
+# PostgreSQL business data and LangGraph checkpoints (SQLite remains supported).
+-r requirements-postgres.txt

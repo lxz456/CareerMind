@@ -324,21 +324,32 @@ class InterviewService:
                 raise HTTPException(status_code=404, detail="Interview checkpoint not found")
             if before.get("status") == "completed":
                 raise HTTPException(status_code=400, detail="Interview already completed")
-            if before.get("status") != "waiting_answer":
-                raise HTTPException(status_code=409, detail="Interview is not waiting for an answer")
-            if question_id is not None and (before.get("current_question") or {}).get("question_id") != question_id:
+            recovering = before.get('status') == 'evaluating'
+            current = before.get('current_question') or next(iter((before.get('feedbacks') or [])[-1:]), {})
+            if before.get("status") != "waiting_answer" and not recovering:
+                raise HTTPException(status_code=409, detail="会话尚未准备好，请恢复最新会话后继续")
+            if question_id is not None and current.get("question_id") != question_id:
                 raise HTTPException(status_code=409, detail="本题已提交或题目已更新，请恢复最新会话后继续")
+            if recovering:
+                before = {**before, 'current_question': current}
+                previous = next((f for f in before.get('feedbacks', []) if f.get('question_id') == current.get('question_id')), None)
+                answer = (previous or {}).get('answer') or before.get('pending_answer') or answer
         except Exception:
             lock.release()
             raise
 
         feedback_count = len(before.get("feedbacks", []))
+        if recovering:
+            feedback_count = next((i for i,f in enumerate(before.get('feedbacks', []))
+                                   if f.get('question_id') == before['current_question'].get('question_id')), feedback_count)
 
         async def event_stream() -> AsyncIterator[dict]:
             """消费 Graph custom stream，完成持久化并保证最终释放会话锁。"""
             try:
                 # Command(resume=answer) 等 LangGraph 细节已封装在 Graph 层公开入口中。
-                async for event in stream_interview_answer(session_id, answer):
+                stream = (stream_interview_answer(session_id, answer, recovering=True) if recovering
+                          else stream_interview_answer(session_id, answer))
+                async for event in stream:
                     yield event
 
                 state = await get_interview_state(session_id)
@@ -366,7 +377,7 @@ class InterviewService:
                 # SSE 已开始后不能再改变 HTTP 状态码，因此把运行异常编码为 error 事件。
                 await db.rollback()
                 logger.exception("Interview answer stream failed for %s", session_id)
-                yield {"type": "error", "message": "面试处理失败，本题状态已保留，请重新提交"}
+                yield {"type": "error", "message": "处理暂未完成，已保存当前进度；再次提交将继续处理，不会重复评分"}
             finally:
                 lock.release()
 

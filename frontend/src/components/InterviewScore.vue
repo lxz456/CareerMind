@@ -13,5 +13,5 @@ const score = computed(() => Math.max(1, Math.min(10, Math.round(Number(props.sc
 
 <style scoped>
 .interview-score { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
-.score-number { font-weight: 600; color: #203b36; white-space: nowrap; }
+.score-number { font-weight: 600; color: #1e3552; white-space: nowrap; }
 </style>

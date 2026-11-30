@@ -111,12 +111,12 @@ const userStore = useUserStore()
   font-size: 13px;
 }
 .greeting-dot {
-  color: #82a56f;
+  color: #6f83a5;
 }
 .home-hero {
-  background: #1c483d;
+  background: #183f7a;
   border-radius: 22px;
-  color: #f8faf2;
+  color: #f8fbff;
   min-height: 322px;
   position: relative;
   overflow: hidden;
@@ -132,13 +132,13 @@ const userStore = useUserStore()
   display: flex;
   gap: 8px;
   align-items: center;
-  color: #c3d8bf;
+  color: #bfc8d8;
   font-size: 11px;
 }
 .hero-kicker > span {
   width: 5px;
   height: 5px;
-  background: #b9d28d;
+  background: #8da6d2;
   border-radius: 50%;
 }
 .hero-copy h2 {
@@ -151,14 +151,14 @@ const userStore = useUserStore()
 .hero-copy p {
   font-size: 12px;
   line-height: 1.9;
-  color: #b8cec0;
+  color: #b8c0ce;
 }
 .hero-cta {
   display: inline-flex;
   align-items: center;
   gap: 26px;
-  background: #d5e5af;
-  color: #244b35;
+  background: #dbeafe;
+  color: #1e40af;
   padding: 11px 17px;
   border-radius: 9px;
   font-size: 12px;
@@ -168,7 +168,7 @@ const userStore = useUserStore()
   min-height: 42px;
 }
 .hero-cta:hover {
-  background: #e3edc9;
+  background: #eff6ff;
 }
 .growth-art {
   position: relative;
@@ -179,7 +179,7 @@ const userStore = useUserStore()
   position: absolute;
   width: 290px;
   height: 290px;
-  border: 1px solid #739f7950;
+  border: 1px solid #73839f50;
   border-radius: 50%;
   right: -30px;
   top: 15px;
@@ -194,7 +194,7 @@ const userStore = useUserStore()
   height: 54px;
   width: 54px;
   border-radius: 50%;
-  background: #c9d99b;
+  background: #9bb2d9;
   position: absolute;
   top: 50px;
   right: 64px;
@@ -203,7 +203,7 @@ const userStore = useUserStore()
   position: absolute;
   top: 50px;
   left: 14px;
-  color: #94b09a;
+  color: #949eb0;
   font-size: 9px;
   line-height: 1.7;
   letter-spacing: 0.12em;
@@ -213,9 +213,9 @@ const userStore = useUserStore()
   width: 31%;
   bottom: 0;
   padding: 19px 18px;
-  border: 1px solid #76976d60;
+  border: 1px solid #6d7c9760;
   border-bottom: none;
-  background: #315c47;
+  background: #244e88;
   border-radius: 13px 13px 0 0;
 }
 .growth-block span {
@@ -232,18 +232,18 @@ const userStore = useUserStore()
 .block-one {
   left: 0;
   height: 103px;
-  background: #315b47;
+  background: #244e88;
 }
 .block-two {
   left: 31%;
   height: 164px;
-  background: #587853;
+  background: #497cc2;
 }
 .block-three {
   left: 62%;
   height: 225px;
-  background: #9ab576;
-  color: #264831;
+  background: #a8c9f5;
+  color: #173f7a;
 }
 .block-three > .el-icon {
   position: absolute;
@@ -270,8 +270,8 @@ const userStore = useUserStore()
 }
 .path-tile:hover {
   transform: translateY(-3px);
-  border-color: #b7cbb9;
-  box-shadow: 0 8px 24px #203b3608;
+  border-color: #b7becb;
+  box-shadow: 0 8px 24px #1e355208;
 }
 .tile-top {
   display: flex;
@@ -284,8 +284,8 @@ const userStore = useUserStore()
   height: 44px;
   display: grid;
   place-items: center;
-  background: #edf3e8;
-  color: #477049;
+  background: #e8ecf3;
+  color: #475670;
   border-radius: 13px;
   font-size: 23px;
 }
@@ -295,7 +295,7 @@ const userStore = useUserStore()
 }
 .path-number {
   font-size: 10px;
-  color: #9ca69c;
+  color: #969eac;
   letter-spacing: 0.1em;
 }
 .path-tile h3 {
@@ -310,7 +310,7 @@ const userStore = useUserStore()
   margin: 10px 0 21px;
 }
 .tile-bottom {
-  border-top: 1px solid #edf0e9;
+  border-top: 1px solid #e9ecf0;
   padding-top: 16px;
   display: flex;
   align-items: center;
@@ -318,22 +318,22 @@ const userStore = useUserStore()
   gap: 8px;
 }
 .tile-tags {
-  color: #6d7f6e;
+  color: #687284;
   font-size: 10px;
 }
 .tile-tags i {
   margin: 0 8px;
   font-style: normal;
-  color: #abb7a4;
+  color: #a4abb7;
 }
 .tile-arrow {
   display: grid;
   place-items: center;
   width: 28px;
   height: 28px;
-  border: 1px solid #e2e8dd;
+  border: 1px solid #dde1e8;
   border-radius: 50%;
-  color: #53734f;
+  color: #4f5c73;
 }
 .home-tools {
   display: grid;
@@ -348,7 +348,7 @@ const userStore = useUserStore()
   padding: 20px 22px;
   border: 1px solid var(--line);
   border-radius: 15px;
-  background: #fafbf7;
+  background: #f7f8fb;
   text-decoration: none;
 }
 .home-tools h3 {
@@ -363,7 +363,7 @@ const userStore = useUserStore()
 .home-tools > a > .el-icon {
   margin-left: auto;
   flex-shrink: 0;
-  color: #8b9b87;
+  color: #848d9e;
 }
 .tool-icon {
   display: grid;
@@ -372,8 +372,8 @@ const userStore = useUserStore()
   height: 37px;
   flex-shrink: 0;
   border-radius: 10px;
-  color: #658064;
-  background: #edf1e6;
+  color: #646e80;
+  background: #e6eaf1;
   font-size: 20px;
 }
 @media (max-width: 1050px) {
@@ -430,7 +430,7 @@ const userStore = useUserStore()
     position: absolute;
     width: 180px;
     height: 180px;
-    border: 1px solid #9dbb8050;
+    border: 1px solid #8096bb50;
     border-radius: 50%;
     right: -100px;
     top: 36px;

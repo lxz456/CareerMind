@@ -5,7 +5,7 @@ export const setQuestionFavorite = (sessionId, questionId, favorite) => {
   const url = `/interview/${sessionId}/questions/${questionId}/favorite`
   return favorite ? request.put(url) : request.delete(url)
 }
-export async function streamAnswer(sessionId, answer, onEvent) {
+export async function streamAnswer(sessionId, answer, onEvent, questionId) {
   const token = localStorage.getItem('careermind_token')
   const response = await fetch(`${request.defaults.baseURL}/interview/${sessionId}/answer`, {
     method: 'POST',
@@ -13,11 +13,13 @@ export async function streamAnswer(sessionId, answer, onEvent) {
       'Content-Type': 'application/json',
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
     },
-    body: JSON.stringify({ answer }),
+    body: JSON.stringify({ answer, question_id: questionId }),
   })
   if (!response.ok) {
     const body = await response.json().catch(() => ({}))
-    throw new Error(body.detail || `请求失败 (${response.status})`)
+    const error = new Error(body.detail || `请求失败 (${response.status})`)
+    error.status = response.status
+    throw error
   }
   if (!response.body) throw new Error('浏览器不支持流式响应')
 

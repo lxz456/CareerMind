@@ -2,6 +2,8 @@
 import logging
 import re
 import uuid
+import unicodedata
+from difflib import SequenceMatcher
 
 from app.config import get_settings
 from app.core.interview_types import INTERVIEW_TYPES, MIXED_INTERVIEW_TYPES, QUESTION_CATEGORIES, TYPE_TO_CATEGORY
@@ -24,13 +26,15 @@ async def _favorite_question_ids(user_id: str) -> list[str]:
 
 
 def _normalize_question(value: str) -> str:
-    return "".join(str(value).lower().split())
+    return ''.join(c for c in unicodedata.normalize('NFKC', str(value)).casefold()
+                   if c.isalnum())
 
 
 def _is_excluded(candidate: str, excluded_questions: list[str]) -> bool:
     normalized = _normalize_question(candidate.split("\n", 1)[0])
     return any(
         normalized == _normalize_question(question)
+        or SequenceMatcher(None, normalized, _normalize_question(question)).ratio() >= .92
         for question in excluded_questions
         if question
     )
@@ -146,7 +150,7 @@ async def generate_questions(
                     str((candidate.get("metadata") or {}).get("question") or candidate.get("document", ""))
                 )
                 and not _is_excluded(
-                    candidate.get("document", ""), exclude_questions
+                    (candidate.get('metadata') or {}).get('question') or candidate.get("document", ""), exclude_questions
                 )
             ]
         except Exception as exc:
@@ -172,18 +176,21 @@ async def generate_questions(
     selected = selected[:question_count]
     missing = question_count - len(selected)
     if missing:
-        generated = await generate_questions_by_llm(
-            generation_type,
-            target_position,
-            skills,
-            missing,
-            difficulty=difficulty,
-            exclude_questions=exclude_questions + [
-                item.get("question", "") for item in selected
-            ],
-            avoid_focus=avoid_focus,
-        )
-        selected.extend(generated[:missing])
+        for attempt in range(3):
+            generated = await generate_questions_by_llm(
+                generation_type, target_position, skills, missing,
+                difficulty=difficulty,
+                exclude_questions=exclude_questions + [item.get('question', '') for item in selected],
+                avoid_focus=avoid_focus,
+            )
+            for item in generated:
+                if not _is_excluded(item.get('question', ''), exclude_questions + [q['question'] for q in selected]):
+                    selected.append(item)
+            missing = question_count - len(selected)
+            if missing <= 0:
+                break
+        if missing > 0:
+            raise ValueError('生成的题目与已问题目重复，请重试生成新题')
 
     if not selected:
         raise ValueError("大模型未能生成可用的面试题")

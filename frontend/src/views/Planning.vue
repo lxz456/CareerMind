@@ -99,7 +99,7 @@
           :percentage="progress"
           :width="140"
           :stroke-width="9"
-          color="#167467"
+          color="#2563eb"
         />
         <h3>{{ statusText }}</h3>
         <p class="sub">{{ currentStepText }}</p>
@@ -379,8 +379,8 @@ onBeforeUnmount(() => clearTimeout(timer))
   display: flex;
   align-items: center;
   list-style: none;
-  background: #edf1e8;
-  border: 1px solid #e3e8dc;
+  background: #e8ebf1;
+  border: 1px solid #dce0e8;
   padding: 19px 26px;
   border-radius: 14px;
   margin-bottom: 28px;
@@ -390,7 +390,7 @@ onBeforeUnmount(() => clearTimeout(timer))
   align-items: center;
   gap: 10px;
   font-size: 12px;
-  color: #8a9683;
+  color: #7f899a;
   flex: 1;
   white-space: nowrap;
 }
@@ -398,7 +398,7 @@ onBeforeUnmount(() => clearTimeout(timer))
   flex: 0 0 auto;
 }
 .planning-steps li > span {
-  border: 1px solid #ced7c4;
+  border: 1px solid #c4cbd7;
   border-radius: 50%;
   width: 26px;
   height: 26px;
@@ -408,22 +408,22 @@ onBeforeUnmount(() => clearTimeout(timer))
   flex-shrink: 0;
 }
 .planning-steps .current {
-  color: #285a40;
+  color: #283a5a;
   font-weight: 600;
 }
 .planning-steps .current > span {
-  background: #315e45;
-  border-color: #315e45;
+  background: #31425e;
+  border-color: #31425e;
   color: white;
 }
 .planning-steps .done > span {
-  background: #dbe6d0;
-  border-color: #dbe6d0;
-  color: #527350;
+  background: #d0d8e6;
+  border-color: #d0d8e6;
+  color: #505d73;
 }
 .planning-steps i:not(.el-icon) {
   height: 1px;
-  background: #d5ddca;
+  background: #cad1dd;
   flex: 1;
   margin: 0 22px 0 12px;
 }
@@ -440,9 +440,9 @@ onBeforeUnmount(() => clearTimeout(timer))
 .intro-symbol {
   width: 52px;
   height: 52px;
-  background: #e6eedd;
+  background: #dde3ee;
   border-radius: 15px;
-  color: #537346;
+  color: #465673;
   display: grid;
   place-items: center;
   font-size: 28px;
@@ -464,14 +464,14 @@ onBeforeUnmount(() => clearTimeout(timer))
 .planning-deliverable {
   margin: 18px 0;
   font-size: 12px;
-  color: #61715c;
+  color: #5a6373;
   display: flex;
   align-items: center;
   gap: 12px;
 }
 .planning-deliverable span {
   font-size: 9px;
-  color: #9cab8b;
+  color: #8b97ab;
 }
 .upload-card {
   min-width: 0;
@@ -494,15 +494,15 @@ onBeforeUnmount(() => clearTimeout(timer))
   height: 45px;
   display: grid;
   place-items: center;
-  background: #e9f0e2;
+  background: #e2e7f0;
   border-radius: 13px;
   font-size: 24px;
-  color: #5b7b50;
+  color: #50607b;
   margin: 0 auto 13px;
 }
 .file-hint {
   font-size: 11px;
-  color: #929e89;
+  color: #8790a0;
   margin-top: 6px;
 }
 .el-upload__text {
@@ -516,7 +516,7 @@ onBeforeUnmount(() => clearTimeout(timer))
   gap: 20px;
 }
 .form-footnote {
-  color: #87917f;
+  color: #7a8496;
   font-size: 10px;
   margin-top: 15px;
   text-align: center;
@@ -536,7 +536,7 @@ onBeforeUnmount(() => clearTimeout(timer))
 }
 .progress-note {
   margin-top: 18px;
-  color: #929c8a;
+  color: #8690a0;
   font-size: 12px;
 }
 .progress-card .el-button {
@@ -562,7 +562,7 @@ onBeforeUnmount(() => clearTimeout(timer))
 }
 .assessment {
   line-height: 1.9;
-  background: #f7f9f3;
+  background: #f3f5f9;
   padding: 18px;
   border-radius: 10px;
   overflow-wrap: anywhere;

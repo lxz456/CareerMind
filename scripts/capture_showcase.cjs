@@ -63,7 +63,8 @@ async function fixture(context) {
   await context.addInitScript(() => { localStorage.setItem('careermind_token', 'showcase-preview-only'); localStorage.setItem('careermind_user', JSON.stringify({ id: 'showcase', username: '成长体验者' })) })
   await context.route('**/api/v1/**', async route => {
     const request = route.request(), p = new URL(request.url()).pathname
-    if (p.endsWith('/users/me')) return route.fulfill({ json: { username: '成长体验者', email: 'demo@example.com' } })
+    if (p.endsWith('/users/me')) return route.fulfill({ json: { id: 'showcase', username: '成长体验者', email: 'demo@example.com', full_name: '成长体验者', gender: 'unspecified', career_goal: '希望从事 AI 产品工作，用三个月完善项目作品集，补强用户研究与模型评测能力。' } })
+    if (p === '/api/v1/resume') return route.fulfill({ json: { resumes: [{ id: 'resume-demo', original_filename: '我的产品简历.pdf', file_type: 'pdf', status: 'ready', created_at: '2026-11-30T08:00:00Z' }], total: 1 } })
     if (p.endsWith('/knowledge/favorites')) return route.fulfill({ json: { questions, total: questions.length } })
     if (/\/knowledge\/favorites\/q\d/.test(p)) return route.fulfill({ json: { ...questions[0], reference_answer: reference, answer_source: 'interview' } })
     if (p.endsWith('/knowledge/search')) return route.fulfill({ json: { results: [questions[0]] } })
@@ -121,6 +122,7 @@ async function fixture(context) {
       await page.getByRole('dialog').locator('.reference-answer').waitFor()
       await page.screenshot({ path: path.join(dest, `${device}-reference-answer.png`), animations: 'disabled' })
       await capture('history', '/profile', '.history-meta')
+      await capture('personal-home', '/personal-profile', '.resume-row')
       await context.close()
     }
     assert.deepEqual(errors, [])

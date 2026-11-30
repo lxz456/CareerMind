@@ -277,8 +277,8 @@ async function removePlan(row) {
 .history-count {
   display: inline-block;
   font-size: 11px;
-  color: #7f9175;
-  background: #e9efdf;
+  color: #747f92;
+  background: #dfe5ef;
   padding: 1px 8px;
   border-radius: 6px;
   margin-left: 7px;
@@ -304,7 +304,7 @@ async function removePlan(row) {
 }
 .history-kind {
   font-size: 11px;
-  color: #86927e;
+  color: #7a8496;
 }
 .history-title {
   display: block;
@@ -329,7 +329,7 @@ async function removePlan(row) {
 }
 .history-meta > span {
   font-size: 10px;
-  color: #8b9784;
+  color: #808a9b;
 }
 .history-actions {
   display: flex;
@@ -341,7 +341,7 @@ async function removePlan(row) {
   gap: 5px;
 }
 .delete-history {
-  color: #a5ac9d;
+  color: #9aa2af;
 }
 @media (max-width: 1000px) {
   .history-grid {

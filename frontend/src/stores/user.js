@@ -12,9 +12,14 @@ export const useUserStore = defineStore('user', {
   getters: {
     isLoggedIn: (state) => !!state.token,
     username: (state) => state.user?.username || '',
+    displayName: (state) => state.user?.full_name || state.user?.username || '',
   },
 
   actions: {
+    setProfile(profile) {
+      this.user = { ...this.user, ...profile }
+      this._persist()
+    },
     async login(payload) {
       const data = await loginApi(payload)
       this.token = data.access_token

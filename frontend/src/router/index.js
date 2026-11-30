@@ -60,7 +60,7 @@ const routes = [
         path: 'personal-profile',
         name: 'PersonalProfile',
         component: () => import('../views/PersonalProfile.vue'),
-        meta: { title: '个人资料' },
+        meta: { title: '个人主页' },
       },
     ],
   },

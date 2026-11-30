@@ -18,7 +18,7 @@
         :percentage="progressPct"
         :stroke-width="5"
         :show-text="false"
-        color="#638963"
+        color="#4e7fcb"
       />
     </div>
     <div
@@ -211,7 +211,7 @@ async function submit() {
   try {
     const resp = await streamAnswer(sessionId, answer.value, (event) => {
       if (event.message) streamMessage.value = event.message
-    })
+    }, currentQ.value?.question_id)
     lastFeedback.value = resp.last_feedback || null
     answeredCount.value = resp.answered_count || 0
     difficultyMode.value = resp.difficulty_mode || difficultyMode.value
@@ -230,6 +230,24 @@ async function submit() {
     streamMessage.value = ''
     persistSession()
   } catch (e) {
+    if (e.status === 409 || e.status === 400) {
+      try {
+        const latest = await getFeedback(sessionId)
+        if (latest.status === 'completed') {
+          router.replace(`/interview/${sessionId}/result`)
+          return
+        }
+        const changed = latest.current_question?.question_id !== currentQ.value?.question_id
+        currentQ.value = latest.current_question
+        currentIndex.value = latest.current_question_index
+        answeredCount.value = latest.answered_count || 0
+        lastFeedback.value = latest.last_feedback || null
+        if (changed) answer.value = ''
+        persistSession()
+        ElMessage.warning('会话已同步，请按当前题目继续作答')
+        return
+      } catch { /* Keep the answer if synchronization failed. */ }
+    }
     ElMessage.error(e.message || '面试处理失败')
   } finally {
     submitting.value = false
@@ -326,14 +344,14 @@ onMounted(async () => {
 }
 .answer-label > span {
   font-size: 11px;
-  color: #95a08c;
+  color: #8993a3;
   font-weight: 400;
 }
 .answer-input {
   margin-bottom: 20px;
 }
 .answer-input :deep(.el-textarea__inner) {
-  background: #fafbf7;
+  background: #f7f8fb;
   padding: 17px 19px;
 }
 .actions {
@@ -344,7 +362,7 @@ onMounted(async () => {
 }
 .keyboard-hint {
   font-size: 10px;
-  color: #9aa48e;
+  color: #8d96a5;
 }
 .actions .el-button {
   gap: 20px;
@@ -382,19 +400,19 @@ onMounted(async () => {
 }
 .fb-section {
   padding: 18px;
-  background: #f1f6eb;
+  background: #ebeff6;
   border-radius: 12px;
   font-size: 12px;
 }
 .fb-section b {
-  color: #5b7a4e;
+  color: #4e5e7a;
   font-weight: 600;
 }
 .fb-section ul {
   padding-left: 16px;
   margin-top: 10px;
   line-height: 1.9;
-  color: #64765c;
+  color: #5c6676;
 }
 .improvements {
   background: #faf5eb;
@@ -418,10 +436,10 @@ onMounted(async () => {
 }
 .model-answer {
   white-space: pre-wrap;
-  background: #f7f9f3;
+  background: #f3f5f9;
   padding: 20px;
   border-radius: 12px;
-  color: #56674d;
+  color: #4d5767;
   font-size: 13px;
   line-height: 2;
   margin-top: 14px;

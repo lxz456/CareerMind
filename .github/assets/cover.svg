@@ -1,20 +1,20 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1280" height="440" viewBox="0 0 1280 440" role="img" aria-labelledby="title desc">
   <title id="title">CareerMind AI</title>
   <desc id="desc">让努力有方向，让面试有底气。职业规划与模拟面试双路径。</desc>
-  <defs><pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#dce5d8"/></pattern></defs>
-  <rect width="1280" height="440" rx="28" fill="#f5f7f0"/>
+  <defs><pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#dce7f6"/></pattern></defs>
+  <rect width="1280" height="440" rx="28" fill="#f5f8fd"/>
   <rect x="760" width="520" height="440" rx="28" fill="url(#dots)"/>
-  <circle cx="1117" cy="81" r="47" fill="#e4c581"/>
-  <g transform="translate(64 54)"><rect width="50" height="50" rx="15" fill="#194b3e"/><path d="M13 37V25a12 12 0 0 1 12-12h12v12a12 12 0 0 1-12 12H13Zm5-6 14-14m-11 0h11v11" fill="none" stroke="#e1edc8" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <circle cx="1117" cy="81" r="47" fill="#b8d5ff"/>
+  <g transform="translate(64 54)"><rect width="50" height="50" rx="15" fill="#2563eb"/><path d="M13 37V25a12 12 0 0 1 12-12h12v12a12 12 0 0 1-12 12H13Zm5-6 14-14m-11 0h11v11" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></g>
   <g font-family="Segoe UI,Microsoft YaHei,PingFang SC,Arial,sans-serif">
-    <text x="132" y="88" font-size="30" font-weight="650" fill="#24453b">CareerMind <tspan fill="#17806c">AI</tspan></text>
-    <text x="64" y="177" font-size="43" font-weight="700" fill="#203e35">让努力有方向，</text>
-    <text x="64" y="235" font-size="43" font-weight="700" fill="#203e35">让面试有底气。</text>
-    <text x="65" y="281" font-size="19" fill="#64796d">从真实岗位出发，用规划、练习与复盘连接下一步。</text>
-    <g transform="translate(64 325)"><rect width="145" height="38" rx="19" fill="#e6eddf"/><text x="72.5" y="25" text-anchor="middle" font-size="15" fill="#43624c">职业规划</text><rect x="158" width="145" height="38" rx="19" fill="#e2eeea"/><text x="230.5" y="25" text-anchor="middle" font-size="15" fill="#226b59">自适应模拟面试</text><rect x="316" width="145" height="38" rx="19" fill="#f1e9d6"/><text x="388.5" y="25" text-anchor="middle" font-size="15" fill="#806534">个人题库与复盘</text></g>
-    <path d="M820 326C845 255 923 260 966 210s86-47 173-92" stroke="#d0dfc6" stroke-width="2" stroke-dasharray="6 8" fill="none"/>
-    <g transform="translate(770 245)"><rect width="130" height="135" rx="20" fill="#e6eddc"/><text x="22" y="39" font-size="13" letter-spacing="2" fill="#6b8060">01 / EXPLORE</text><text x="22" y="88" font-size="22" font-weight="650" fill="#355244">看见方向</text></g>
-    <g transform="translate(918 182)"><rect width="130" height="198" rx="20" fill="#bacfa6"/><text x="22" y="39" font-size="13" letter-spacing="2" fill="#526b48">02 / PREPARE</text><text x="22" y="88" font-size="22" font-weight="650" fill="#294c37">找到差距</text><text x="22" y="145" font-size="13" fill="#42613f">PLAN WITH</text><text x="22" y="165" font-size="13" fill="#42613f">A PURPOSE.</text></g>
-    <g transform="translate(1066 112)"><rect width="150" height="268" rx="20" fill="#1a6253"/><text x="22" y="39" font-size="13" letter-spacing="2" fill="#c4dcc9">03 / PRACTICE</text><text x="22" y="88" font-size="22" font-weight="650" fill="#f4f7e9">练出底气</text><text x="22" y="160" font-size="13" fill="#c7dbce">SMALL STEPS.</text><text x="22" y="181" font-size="13" fill="#c7dbce">REAL GROWTH.</text><path d="M100 223l22-22m-22 0h22v22" fill="none" stroke="#dce7b9" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g>
+    <text x="132" y="88" font-size="30" font-weight="650" fill="#1e3552">CareerMind <tspan fill="#2563eb">AI</tspan></text>
+    <text x="64" y="177" font-size="43" font-weight="700" fill="#183f7a">让努力有方向，</text>
+    <text x="64" y="235" font-size="43" font-weight="700" fill="#183f7a">让面试有底气。</text>
+    <text x="65" y="281" font-size="19" fill="#687b93">从真实岗位出发，用规划、练习与复盘连接下一步。</text>
+    <g transform="translate(64 325)"><rect width="145" height="38" rx="19" fill="#e9f1ff"/><text x="72.5" y="25" text-anchor="middle" font-size="15" fill="#375a8b">职业规划</text><rect x="158" width="145" height="38" rx="19" fill="#e6efff"/><text x="230.5" y="25" text-anchor="middle" font-size="15" fill="#2563eb">自适应模拟面试</text><rect x="316" width="145" height="38" rx="19" fill="#e6efff"/><text x="388.5" y="25" text-anchor="middle" font-size="15" fill="#375a8b">个人题库与复盘</text></g>
+    <path d="M820 326C845 255 923 260 966 210s86-47 173-92" stroke="#c0d6f5" stroke-width="2" stroke-dasharray="6 8" fill="none"/>
+    <g transform="translate(770 245)"><rect width="130" height="135" rx="20" fill="#e4efff"/><text x="22" y="39" font-size="13" letter-spacing="2" fill="#687b93">01 / EXPLORE</text><text x="22" y="88" font-size="22" font-weight="650" fill="#183f7a">看见方向</text></g>
+    <g transform="translate(918 182)"><rect width="130" height="198" rx="20" fill="#aac8f4"/><text x="22" y="39" font-size="13" letter-spacing="2" fill="#42699c">02 / PREPARE</text><text x="22" y="88" font-size="22" font-weight="650" fill="#183f7a">找到差距</text><text x="22" y="145" font-size="13" fill="#375a8b">PLAN WITH</text><text x="22" y="165" font-size="13" fill="#375a8b">A PURPOSE.</text></g>
+    <g transform="translate(1066 112)"><rect width="150" height="268" rx="20" fill="#2563eb"/><text x="22" y="39" font-size="13" letter-spacing="2" fill="#d4e5ff">03 / PRACTICE</text><text x="22" y="88" font-size="22" font-weight="650" fill="#ffffff">练出底气</text><text x="22" y="160" font-size="13" fill="#d4e5ff">SMALL STEPS.</text><text x="22" y="181" font-size="13" fill="#d4e5ff">REAL GROWTH.</text><path d="M100 223l22-22m-22 0h22v22" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g>
   </g>
 </svg>

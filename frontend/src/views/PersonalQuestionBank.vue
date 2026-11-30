@@ -306,7 +306,7 @@ onMounted(loadContent)
   margin-bottom: 18px;
 }
 .bank-label .el-icon {
-  color: #67805c;
+  color: #5c6980;
   font-size: 19px;
 }
 .controls {
@@ -345,7 +345,7 @@ onMounted(loadContent)
 .question-index {
   font-size: 13px;
   font-variant-numeric: tabular-nums;
-  color: #aab69f;
+  color: #9fa7b6;
   padding-top: 3px;
   letter-spacing: 0.04em;
 }
@@ -363,7 +363,7 @@ onMounted(loadContent)
 .remove-favorite {
   margin-left: auto !important;
   font-size: 11px;
-  color: #9a9f8c;
+  color: #8992a2;
   gap: 4px;
 }
 .remove-favorite:hover {
@@ -425,9 +425,9 @@ onMounted(loadContent)
   max-height: 48vh;
   overflow-y: auto;
   padding: 18px;
-  background: #f7f9f4;
+  background: #f4f6f9;
   border-radius: 12px;
-  color: #4b625b;
+  color: #4b5f78;
 }
 @media (max-width: 767px) {
   .controls {

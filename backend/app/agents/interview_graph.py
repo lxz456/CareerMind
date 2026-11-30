@@ -19,7 +19,7 @@ from langgraph.types import Command, interrupt
 
 from app.agents.state import InterviewState, create_interview_state
 from app.config import get_settings
-from app.llm.interview_eval import evaluate_answer
+from app.llm.interview_eval import evaluate_answer, repair_follow_up
 from app.memory.checkpoint import get_checkpointer
 from app.tools.interview import generate_questions
 from app.core.interview_scoring import interview_score
@@ -187,6 +187,16 @@ async def evaluate_answer_node(state: InterviewState) -> dict:
     if allow_follow_up and is_follow_up_score(evaluation['score']):
         rejection = check_follow_up(question['question'], answer, suggested_follow_up, basis,
                                     evaluation['score'], target_position=state.get('target_position', ''))
+        if rejection:
+            try:
+                repaired = await repair_follow_up(question['question'], answer, evaluation['score'], rejection,
+                                                   state.get('target_position', ''))
+                suggested_follow_up = repaired.get('follow_up_question') or ''
+                basis = repaired.get('follow_up_context')
+                rejection = check_follow_up(question['question'], answer, suggested_follow_up, basis,
+                                            evaluation['score'], target_position=state.get('target_position', ''))
+            except Exception:
+                rejection = 'follow_up_repair_failed'
         if not rejection:
             try:
                 context = {'base_question': question['question'], 'candidate_answer': answer,
@@ -231,7 +241,7 @@ async def decide_follow_up_node(state: InterviewState) -> dict:
 
     硬规则由代码控制：仅 3–6 分可追问，1–2 分和 7–10 分直接下一题/结束。
     每道基础题最多追问一次；使用 `evaluate` 同一次 LLM 调用生成并校验的候选；
-    候选为空或未通过上下文、单题校验时跳过，不再单独调用模型生成追问。
+    候选缺失或依据不合格时最多修复一次；修复后仍不合格则跳过，避免无关追问。
     """
     last_feedback = state["feedbacks"][-1]
     last_base_question = state["current_index"] >= state["total_questions"] - 1
@@ -303,9 +313,9 @@ async def next_question_node(state: InterviewState) -> dict:
         "difficulty": next_difficulty,
     })
 
-    previous_questions = [
-        item.get("question", "") for item in state["questions"][:next_index]
-    ]
+    previous_questions = list(dict.fromkeys(
+        [item.get('question', '') for item in state['questions'][:next_index]]
+        + [item.get('question', '') for item in state.get('feedbacks', [])]))
     # 基础题 1–2 分时优先换考点；只传题目上下文，不传候选人的原始回答。
     base_feedback = next((item for item in state.get("feedbacks", [])
                           if item.get("question_number") == next_index and not item.get("is_follow_up")), None)
@@ -505,6 +515,7 @@ async def start_interview_graph(
 async def stream_interview_answer(
     session_id: str,
     answer: str,
+    *, recovering: bool = False,
 ) -> AsyncIterator[dict]:
     """用用户回答恢复路径 B，并逐个产出 Graph 的自定义流事件。
 
@@ -512,7 +523,7 @@ async def stream_interview_answer(
     由此处统一管理；Service 只需消费事件并负责业务数据持久化。
     """
     async for event in get_interview_graph().astream(
-        Command(resume={"answer": answer}),
+        None if recovering else Command(resume={"answer": answer}),
         interview_config(session_id),
         stream_mode="custom",
     ):

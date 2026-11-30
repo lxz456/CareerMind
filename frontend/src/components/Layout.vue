@@ -28,8 +28,8 @@
         <button class="side-user" @click="router.push('/personal-profile')">
           <span class="avatar">{{ initial }}</span
           ><span
-            ><b>{{ userStore.username }}</b
-            ><small>个人资料与设置</small></span
+            ><b>{{ userStore.displayName }}</b
+            ><small>个人主页</small></span
           ><el-icon><ArrowRight /></el-icon>
         </button>
       </div>
@@ -49,16 +49,14 @@
           <span class="today">{{ dateLabel }}</span
           ><span class="topbar-divider"></span>
           <el-dropdown @command="handleCommand" trigger="click">
-            <button class="account-button" aria-label="打开账户菜单">
+            <button class="account-button" aria-label="打开个人主页菜单">
               <span class="avatar">{{ initial }}</span
-              ><span class="account-name">{{ userStore.username }}</span
+              ><span class="account-name">{{ userStore.displayName }}</span
               ><el-icon><ArrowDown /></el-icon>
             </button>
             <template #dropdown
               ><el-dropdown-menu
-                ><el-dropdown-item command="profile">个人资料</el-dropdown-item
-                ><el-dropdown-item command="logout" divided
-                  >退出登录</el-dropdown-item
+                ><el-dropdown-item command="profile">个人主页</el-dropdown-item
                 ></el-dropdown-menu
               ></template
             >
@@ -72,6 +70,8 @@
         <span>CareerMind AI</span><span>一步一步，走近理想的自己。</span>
       </footer>
     </div>
+  </div>
+  <Teleport to="body">
     <nav class="mobile-nav" aria-label="手机主导航">
       <router-link
         v-for="item in navigation"
@@ -82,18 +82,17 @@
         ><span>{{ item.short }}</span></router-link
       >
     </nav>
-  </div>
+  </Teleport>
 </template>
 <script setup>
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useUserStore } from '../stores/user'
-import { ElMessage } from 'element-plus'
 const route = useRoute()
 const router = useRouter()
 const userStore = useUserStore()
 const initial = computed(() =>
-  (userStore.username || 'C').slice(0, 1).toUpperCase(),
+  (userStore.displayName || 'C').slice(0, 1).toUpperCase(),
 )
 const dateLabel = new Intl.DateTimeFormat('zh-CN', {
   month: 'long',
@@ -116,11 +115,7 @@ const isActive = (path) =>
   route.path === path ||
   (path === '/interview' && route.path.startsWith('/interview/'))
 function handleCommand(command) {
-  if (command === 'logout') {
-    userStore.logout()
-    ElMessage.success('已退出登录')
-    router.push('/login')
-  } else if (command === 'profile') router.push('/personal-profile')
+  if (command === 'profile') router.push('/personal-profile')
 }
 </script>
 <style scoped>
@@ -159,7 +154,7 @@ function handleCommand(command) {
 .nav-caption {
   font-size: 10px;
   letter-spacing: 0.12em;
-  color: #85938c;
+  color: #7e889a;
   margin: 44px 18px 14px;
 }
 .desktop-nav {
@@ -172,7 +167,7 @@ function handleCommand(command) {
   padding: 13px 18px;
   gap: 13px;
   text-decoration: none;
-  color: #6b7b74;
+  color: #656f81;
   font-size: 14px;
   border-radius: 11px;
   transition:
@@ -180,12 +175,12 @@ function handleCommand(command) {
     color 0.2s;
 }
 .desktop-nav a:hover {
-  background: #f5f7f1;
+  background: #f1f3f7;
   color: var(--ink);
 }
 .desktop-nav a.selected {
-  background: #eaf2e9;
-  color: #225b44;
+  background: #edf4ff;
+  color: #1d4ed8;
   font-weight: 650;
 }
 .desktop-nav .el-icon {
@@ -194,7 +189,7 @@ function handleCommand(command) {
 .nav-dot {
   width: 5px;
   height: 5px;
-  background: #367558;
+  background: #2563eb;
   border-radius: 50%;
   margin-left: auto;
 }
@@ -203,15 +198,15 @@ function handleCommand(command) {
   padding-top: 30px;
 }
 .side-note {
-  background: #f5f6ed;
-  border: 1px solid #e6e9db;
+  background: #edf0f6;
+  border: 1px solid #dbe0e9;
   border-radius: 14px;
   padding: 16px;
   margin: 0 4px 24px;
 }
 .note-symbol {
   font-size: 27px;
-  color: #6e875c;
+  color: #5c6c87;
   line-height: 1.2;
   display: block;
   margin-bottom: 8px;
@@ -222,7 +217,7 @@ function handleCommand(command) {
 }
 .side-note p {
   font-size: 11px;
-  color: #7a886d;
+  color: #6c7789;
   margin-top: 8px;
   line-height: 1.9;
 }
@@ -260,8 +255,8 @@ function handleCommand(command) {
   border-radius: 50%;
   display: grid;
   place-items: center;
-  background: #e9edde;
-  color: #496249;
+  background: #dee4ed;
+  color: #495262;
   flex-shrink: 0;
   font-size: 13px;
   font-weight: 700;
@@ -277,12 +272,12 @@ function handleCommand(command) {
   justify-content: space-between;
   align-items: center;
   padding: 0 42px;
-  background: rgba(250, 251, 247, 0.94);
+  background: rgba(248, 250, 255, 0.94);
 }
 .breadcrumb {
   display: flex;
   gap: 14px;
-  color: #88958c;
+  color: #818b9c;
   font-size: 12px;
 }
 .breadcrumb b {
@@ -330,7 +325,7 @@ function handleCommand(command) {
   padding: 20px 42px 26px;
   display: flex;
   justify-content: space-between;
-  color: #929c91;
+  color: #8a93a3;
   font-size: 10px;
   letter-spacing: 0.025em;
   margin: 0 auto;
@@ -397,7 +392,7 @@ function handleCommand(command) {
     padding: 0 20px;
     padding-top: env(safe-area-inset-top, 0px);
     box-sizing: content-box;
-    background: #fafbf7;
+    background: #f7f8fb;
   }
   .mobile-brand {
     display: flex;
@@ -431,12 +426,13 @@ function handleCommand(command) {
     padding: 8px 8px calc(8px + env(safe-area-inset-bottom, 0px));
     border-top: 1px solid var(--line);
     background: #fff;
-    z-index: 40;
-    box-shadow: 0 -4px 22px #203b3605;
+    z-index: 1000;
+    isolation: isolate;
+    box-shadow: 0 -4px 22px #1e355205;
   }
   .mobile-nav a {
     text-decoration: none;
-    color: #85928b;
+    color: #7e8899;
     display: flex;
     align-items: center;
     flex-direction: column;
@@ -451,7 +447,7 @@ function handleCommand(command) {
   }
   .mobile-nav a.selected {
     color: var(--brand);
-    background: #edf4eb;
+    background: #ebeef4;
     font-weight: 650;
   }
   .skip-link {

@@ -1,33 +1,33 @@
 :root {
   color-scheme: light;
-  --ink: #203b36;
-  --muted: #6d7f79;
-  --brand: #167467;
-  --brand-dark: #163f36;
-  --canvas: #f5f6f2;
-  --line: #e3e9e2;
-  --soft: #ecf3ed;
-  --accent: #c0d694;
-  --el-color-primary: #167467;
-  --el-color-primary-light-3: #589e94;
-  --el-color-primary-light-5: #8ab9af;
-  --el-color-primary-light-7: #c0d9d1;
-  --el-color-primary-light-8: #d9e9e3;
-  --el-color-primary-light-9: #edf5f0;
-  --el-color-primary-dark-2: #105b50;
+  --ink: #1e3552;
+  --muted: #687b93;
+  --brand: #2563eb;
+  --brand-dark: #183b70;
+  --canvas: #f5f8fd;
+  --line: #dfe7f2;
+  --soft: #edf4ff;
+  --accent: #b8d5ff;
+  --el-color-primary: #2563eb;
+  --el-color-primary-light-3: #6692f1;
+  --el-color-primary-light-5: #92b1f5;
+  --el-color-primary-light-7: #bed0f9;
+  --el-color-primary-light-8: #d3e0fb;
+  --el-color-primary-light-9: #e9effd;
+  --el-color-primary-dark-2: #1e4fbc;
   --el-color-success: #4c896a;
   --el-color-warning: #aa772e;
   --el-color-danger: #bd6157;
-  --el-color-info: #71827d;
-  --el-border-color: #dce5df;
-  --el-border-color-light: #e7ece7;
-  --el-border-color-lighter: #edf0eb;
-  --el-text-color-primary: #203b36;
-  --el-text-color-regular: #4b625b;
-  --el-text-color-secondary: #6d7f79;
-  --el-text-color-placeholder: #84918b;
-  --el-fill-color-light: #f3f6f1;
-  --el-bg-color-page: #f5f6f2;
+  --el-color-info: #718198;
+  --el-border-color: #dce5f1;
+  --el-border-color-light: #e7edf5;
+  --el-border-color-lighter: #edf1f7;
+  --el-text-color-primary: #1e3552;
+  --el-text-color-regular: #4b5f78;
+  --el-text-color-secondary: #687b93;
+  --el-text-color-placeholder: #7b8ba0;
+  --el-fill-color-light: #f2f6fc;
+  --el-bg-color-page: #f5f8fd;
   --el-border-radius-base: 10px;
   --el-font-family:
     'Inter', 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
@@ -71,19 +71,19 @@ button:disabled {
   cursor: not-allowed;
 }
 :focus-visible {
-  outline: 3px solid #6fa99a;
+  outline: 3px solid #6f84a9;
   outline-offset: 4px;
 }
 ::selection {
-  background: #d7e9d7;
-  color: #163f36;
+  background: #d7dee9;
+  color: #183b70;
 }
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 ::-webkit-scrollbar-thumb {
-  background: #cad4cb;
+  background: #c9cdd5;
   border-radius: 6px;
 }
 .eyebrow {
@@ -151,7 +151,7 @@ button:disabled {
 }
 .el-card__header {
   padding: 20px 24px;
-  border-bottom: 1px solid #edf0eb;
+  border-bottom: 1px solid #edf1f7;
   font-weight: 600;
 }
 .el-card__body {
@@ -265,9 +265,9 @@ button:disabled {
   max-width: calc(100vw - 32px);
 }
 .el-table {
-  --el-table-header-bg-color: #f5f7f2;
-  --el-table-border-color: #e9eee7;
-  --el-table-row-hover-bg-color: #f4f8f3;
+  --el-table-header-bg-color: #f2f4f7;
+  --el-table-border-color: #e6e9ef;
+  --el-table-row-hover-bg-color: #f3f5f8;
 }
 .el-table th.el-table__cell {
   font-size: 12px;
@@ -293,13 +293,13 @@ button:disabled {
   width: 100%;
 }
 .el-upload-dragger {
-  background: #f7faf5;
-  border: 1.5px dashed #bfd1c2;
+  background: #f5f7fa;
+  border: 1.5px dashed #bfc6d1;
   border-radius: 14px;
   padding: 34px 16px;
 }
 .el-upload-dragger:hover {
-  background: #f0f6ed;
+  background: #edf0f6;
 }
 .el-upload__tip {
   text-align: center;

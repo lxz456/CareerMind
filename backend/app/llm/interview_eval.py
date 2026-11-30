@@ -1,5 +1,15 @@
 # CareerMind AI Interview Evaluation
 from app.llm.llm_client import llm_json_call
+import json
+
+
+async def repair_follow_up(question, answer, score, rejection, target_position=''):
+    return await llm_json_call(
+        system_prompt=INTERVIEW_EVAL_SYSTEM_PROMPT + '\n本次只修复追问和依据，不修改评分。只返回 follow_up_question 和 follow_up_context。',
+        user_prompt=json.dumps({'question': question, 'answer': answer, 'score': score,
+                                'rejection': rejection, 'target_position': target_position,
+                                'allow_follow_up': True}, ensure_ascii=False),
+        temperature=0, operation='interview_follow_up_repair')
 
 INTERVIEW_EVAL_SYSTEM_PROMPT = """你是资深面试评估专家。评估候选人对面试题的回答。
 

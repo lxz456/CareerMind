@@ -1,0 +1,3 @@
+# PostgreSQL driver/checkpointer versions exercised by the local persistence trial.
+psycopg[binary,pool]==3.3.9
+langgraph-checkpoint-postgres==3.1.2

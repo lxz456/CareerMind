@@ -1,5 +1,6 @@
 """面试题和学习资料的关系数据库访问。"""
-from sqlalchemy import or_, select, text
+from sqlalchemy import JSON, String, cast, or_, select, text
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -14,9 +15,14 @@ from app.core.knowledge_text import (
 )
 
 
-def _like_any(columns: tuple, terms: list[str]):
+def _like_any(columns: tuple, terms: list[str], *, dialect: str = 'sqlite'):
     """构造按分词结果匹配任一字段、任一关键词的 LIKE 补充条件。"""
-    return or_(*(column.ilike('%' + term.replace('\\', '\\\\').replace('%', '\\%').replace('_', '\\_') + '%',
+    # JSON stores may contain escaped Chinese. JSONB normalizes escapes before
+    # converting to text; otherwise Chinese expected-point queries miss rows.
+    if dialect == 'postgresql':
+        columns = tuple(cast(column, JSONB) if isinstance(column.type, JSON) else column for column in columns)
+    # PostgreSQL JSON has no ILIKE operator; cast expected_points explicitly.
+    return or_(*(cast(column, String).ilike('%' + term.replace('\\', '\\\\').replace('%', '\\%').replace('_', '\\_') + '%',
                              escape='\\') for column in columns for term in terms))
 
 
@@ -95,7 +101,7 @@ class KnowledgeRepo:
         search_terms = _extract_search_terms(query)
         match_query = _fts_match_query(search_terms)
         hits: list[dict] = []
-        if match_query:
+        if match_query and db.get_bind().dialect.name == 'sqlite':
             try:
                 result = await db.execute(
                     text(
@@ -134,6 +140,8 @@ class KnowledgeRepo:
                 # FTS5 不可用或旧环境尚未初始化时保留 LIKE 降级。
                 pass
 
+        # PostgreSQL uses this portable keyword path until its search index is
+        # configured. Never send SQLite FTS SQL and poison a PG transaction.
         # LIKE is an availability fallback only. Do not pad a healthy FTS result
         # with arbitrary substring hits just to reach the requested count.
         statement = select(InterviewQuestion).where(InterviewQuestion.id.in_(
@@ -150,6 +158,7 @@ class KnowledgeRepo:
             _like_any(
                 (InterviewQuestion.question, InterviewQuestion.topic, InterviewQuestion.expected_points),
                 search_terms,
+                dialect=db.get_bind().dialect.name,
             )
         ).limit(max(0, limit - len(hits)))
         result = await db.execute(statement)
@@ -228,7 +237,7 @@ class KnowledgeRepo:
         search_terms = _extract_search_terms(query)
         match_query = _fts_match_query(search_terms)
         hits: list[dict] = []
-        if match_query:
+        if match_query and db.get_bind().dialect.name == 'sqlite':
             try:
                 result = await db.execute(
                     text(
@@ -275,6 +284,7 @@ class KnowledgeRepo:
                     LearningResource.description,
                 ),
                 search_terms,
+                dialect=db.get_bind().dialect.name,
             )
         ).limit(max(0, limit - len(hits)))
         result = await db.execute(statement)

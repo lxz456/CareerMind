@@ -1,7 +1,7 @@
 # CareerMind AI Database Configuration
 from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker, AsyncSession
 from sqlalchemy.orm import DeclarativeBase
-from sqlalchemy import event
+from sqlalchemy import event, inspect
 from pathlib import Path
 
 from app.config import get_settings
@@ -82,10 +82,19 @@ async def init_db():
             await conn.exec_driver_sql("PRAGMA busy_timeout=30000")
             await conn.exec_driver_sql("PRAGMA synchronous=NORMAL")
         await conn.run_sync(Base.metadata.create_all)
+        await _add_profile_columns(conn)
         if "sqlite" in settings.DATABASE_URL:
             await _add_missing_sqlite_columns(conn)
             await _drop_deprecated_sqlite_columns(conn)
             await _init_knowledge_fts(conn)
+
+
+async def _add_profile_columns(conn) -> None:
+    """Add nullable profile fields to existing SQLite and PostgreSQL databases."""
+    columns = await conn.run_sync(lambda sync: {c['name'] for c in inspect(sync).get_columns('users')})
+    if 'gender' not in columns:
+        guard = ' IF NOT EXISTS' if conn.dialect.name == 'postgresql' else ''
+        await conn.exec_driver_sql(f'ALTER TABLE users ADD COLUMN{guard} gender VARCHAR(16)')
 
 
 async def _add_missing_sqlite_columns(conn) -> None:

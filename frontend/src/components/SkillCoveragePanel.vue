@@ -7,7 +7,7 @@
           :percentage="coverage.percentage ?? 0"
           :width="128"
           :stroke-width="8"
-          :color="hasAssessment ? '#638963' : '#b9c3af'"
+          :color="hasAssessment ? '#4e7fcb' : '#afb6c3'"
         >
           <span
             v-if="hasAssessment && coverage.percentage !== null"
@@ -191,7 +191,7 @@ const statusLabel = (row) =>
   display: flex;
   align-items: center;
   gap: 28px;
-  background: #f5f8ef;
+  background: #eff2f8;
   padding: 24px;
   border-radius: 14px;
   margin: 5px 0 24px;
@@ -211,7 +211,7 @@ const statusLabel = (row) =>
   font-weight: 400;
 }
 .coverage-pending {
-  color: #8e9d81;
+  color: #818b9d;
   font-size: 17px;
 }
 .coverage-copy {
@@ -220,7 +220,7 @@ const statusLabel = (row) =>
 }
 .coverage-copy .eyebrow {
   font-size: 8px;
-  color: #8c9f7c;
+  color: #7c899f;
   margin-bottom: 8px;
 }
 .coverage-copy h3 {
@@ -238,18 +238,18 @@ const statusLabel = (row) =>
   flex-wrap: wrap;
   gap: 19px;
   margin-top: 14px;
-  color: #7d8c71;
+  color: #6f7a8e;
   font-size: 11px;
 }
 .coverage-counts b {
-  color: #56754c;
+  color: #4c5b75;
   font-size: 16px;
   font-weight: 550;
   margin-right: 3px;
 }
 .coverage-method {
   font-size: 11px;
-  color: #8c9a7e;
+  color: #7e889a;
   margin-top: 13px;
 }
 .coverage-method summary {
@@ -277,17 +277,17 @@ const statusLabel = (row) =>
 }
 .coverage-filters button {
   border: 1px solid transparent;
-  background: #f3f6ee;
-  color: #7a8c6d;
+  background: #eef1f6;
+  color: #6d788c;
   font-size: 11px;
   padding: 7px 10px;
   border-radius: 8px;
   min-height: 34px;
 }
 .coverage-filters button.active {
-  background: #e8f0dd;
-  border-color: #c9d8b9;
-  color: #426b3d;
+  background: #dde4f0;
+  border-color: #b9c4d8;
+  color: #3d4e6b;
 }
 .coverage-filters span {
   font-size: 10px;
@@ -298,7 +298,7 @@ const statusLabel = (row) =>
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
-  color: #8b9b7e;
+  color: #7e899b;
   font-size: 10px;
 }
 .coverage-legend > span {
@@ -312,13 +312,13 @@ const statusLabel = (row) =>
   border-radius: 4px;
 }
 .legend-covered {
-  background: #698e69;
+  background: #4e7fcb;
 }
 .legend-partial {
   background: #d9bc79;
 }
 .legend-unknown {
-  background: #e3e8dc;
+  background: #dce0e8;
 }
 .coverage-skills {
   display: grid;
@@ -345,32 +345,32 @@ const statusLabel = (row) =>
   font-size: 10px;
 }
 .skill-state.covered {
-  color: #69875a;
+  color: #5a6a87;
 }
 .skill-state.partial {
   color: #a68a4b;
 }
 .skill-state.unconfirmed {
-  color: #929c88;
+  color: #858f9f;
 }
 .skill-track {
   height: 8px;
   border-radius: 8px;
   overflow: hidden;
-  background: #e8ede1;
+  background: #e1e5ed;
   display: flex;
 }
 .skill-track.unconfirmed {
   background: repeating-linear-gradient(
     135deg,
-    #e9ede3 0,
-    #e9ede3 5px,
-    #f4f6f0 5px,
-    #f4f6f0 10px
+    #e3e7ed 0,
+    #e3e7ed 5px,
+    #f0f2f6 5px,
+    #f0f2f6 10px
   );
 }
 .skill-covered {
-  background: #698e69;
+  background: #4e7fcb;
 }
 .skill-missing {
   background: #d9bc79;
@@ -379,7 +379,7 @@ const statusLabel = (row) =>
   display: flex;
   justify-content: space-between;
   gap: 8px;
-  color: #8e9c81;
+  color: #818b9c;
   font-size: 10px;
   margin-top: 8px;
 }
@@ -387,11 +387,11 @@ const statusLabel = (row) =>
   display: flex;
   align-items: flex-start;
   gap: 8px;
-  background: #f7f8f4;
-  border: 1px dashed #dce3d3;
+  background: #f4f5f8;
+  border: 1px dashed #d3d9e3;
   border-radius: 11px;
   padding: 14px 16px;
-  color: #849478;
+  color: #778295;
   font-size: 11px;
   line-height: 1.9;
   margin-top: 28px;
@@ -427,13 +427,13 @@ const statusLabel = (row) =>
 }
 .coverage-priorities small {
   font-size: 10px;
-  color: #8d9d7e;
+  color: #7e899d;
 }
 .coverage-recommendation {
   margin-top: 24px;
   padding: 20px;
   border-radius: 12px;
-  background: #f5f8ef;
+  background: #eff2f8;
 }
 .coverage-recommendation p {
   white-space: pre-wrap;

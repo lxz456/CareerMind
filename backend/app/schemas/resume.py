@@ -43,9 +43,15 @@ class ResumeDetailResponse(BaseModel):
     original_filename: str
     file_type: str
     status: str
+    raw_text: Optional[str] = None
     parsed_data: Optional[ResumeParsedData] = None
     analysis_score: Optional[float] = None
     analysis_summary: Optional[str] = None
     created_at: Optional[datetime] = None
 
     model_config = {"from_attributes": True}
+
+
+class ResumeListResponse(BaseModel):
+    resumes: List[ResumeUploadResponse] = Field(default_factory=list)
+    total: int = 0
